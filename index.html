@@ -8,19 +8,15 @@
   <meta name="apple-mobile-web-app-title" content="이마트·교과서 관제">
   <title>이마트 · 교과서 스마트 배송 관제</title>
 
-  <!-- Tailwind CSS & FontAwesome -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- SheetJS (엑셀 업로드/다운로드 공용) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <!-- 카카오맵 SDK & 카카오내비 JS SDK -->
   <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=19ede2095ba8d77a938462d2d12787ce&libraries=services"></script>
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script>
 
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 
-    /* ==================== 모드별 디자인 토큰 ==================== */
     :root,
     body[data-theme="emart"] {
       --bg: #F5F6F8;
@@ -84,10 +80,10 @@
       user-select: none;
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
       transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
     }
 
-    /* 교과서 모드 나무결 은은한 배경 패턴 */
     body[data-theme="textbook"] {
       background-image: radial-gradient(rgba(124, 82, 51, 0.08) 1px, transparent 1px);
       background-size: 16px 16px;
@@ -149,42 +145,34 @@
 </head>
 <body data-theme="emart" class="min-h-screen flex flex-col pb-44">
 
-  <!-- ==================== 상단 슬림 헤더 ==================== -->
-  <header class="t-surface border-b px-2.5 py-2 sticky top-0 z-40 shadow-xs backdrop-blur-xl">
-    <div class="flex justify-between items-center gap-1">
+  <header class="t-surface border-b px-2 py-2 sticky top-0 z-40 shadow-xs backdrop-blur-xl">
+    <div class="flex justify-between items-center gap-1 min-w-0">
       <div class="flex items-center gap-1.5 min-w-0 flex-shrink-0">
-        <a href="./index.html" class="touch-pill w-8 h-8 rounded-xl t-soft border flex items-center justify-center t-ink text-xs flex-shrink-0" title="메인 런처로 이동">
-          <i class="fa-solid fa-house"></i>
-        </a>
-        <button onclick="focusDepotOnMap()" id="hdr-depot-btn" class="touch-pill w-8 h-8 rounded-xl t-primary flex items-center justify-center text-sm flex-shrink-0 shadow-xs" title="출발 거점 보기">
+        <button onclick="focusDepotOnMap()" id="hdr-depot-btn" class="touch-pill w-7 h-7 rounded-xl t-primary flex items-center justify-center text-xs flex-shrink-0 shadow-xs" title="출발 거점 보기">
           <i id="hdr-brand-icon" class="fa-solid fa-cart-shopping"></i>
         </button>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1 whitespace-nowrap">
-            <h1 id="hdr-brand-title" class="font-black text-[14px] t-ink tracking-tight whitespace-nowrap">이마트</h1>
-            <span id="hdr-brand-badge" class="text-[9.5px] t-secondary px-1.5 py-0.5 rounded-full font-extrabold whitespace-nowrap">배송</span>
-          </div>
-          <p class="text-[9.5px] t-muted font-semibold whitespace-nowrap" id="current-clock">시각 동기화 중...</p>
+        <div class="min-w-0 leading-tight">
+          <h1 id="hdr-brand-title" class="font-black text-[13.5px] t-ink tracking-tight whitespace-nowrap">이마트</h1>
+          <p class="text-[9.5px] t-muted font-semibold whitespace-nowrap" id="current-clock">--:--:--</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1 flex-shrink-0">
-        <button onclick="openImportModal()" class="touch-pill t-secondary text-[11px] px-2.5 h-8 rounded-full font-extrabold flex items-center gap-1 shadow-xs">
-          <i class="fa-solid fa-file-import text-[10px]"></i><span id="hdr-import-label">배차등록</span>
+        <button onclick="openImportModal()" class="touch-pill t-secondary text-[10.5px] px-2 h-7 rounded-full font-extrabold flex items-center gap-1 shadow-xs">
+          <i class="fa-solid fa-file-import text-[9.5px]"></i><span id="hdr-import-label">배차등록</span>
         </button>
-        <button onclick="openStopEditModal(-1)" class="touch-pill t-surface border t-ink text-[11px] px-2 h-8 rounded-full font-extrabold flex items-center gap-0.5">
-          <i class="fa-solid fa-plus text-[10px]"></i><span>추가</span>
+        <button onclick="openStopEditModal(-1)" class="touch-pill t-surface border t-ink text-[10.5px] px-2 h-7 rounded-full font-extrabold flex items-center gap-0.5">
+          <i class="fa-solid fa-plus text-[9.5px]"></i><span>추가</span>
         </button>
-        <button onclick="copyKakaoStatusReport()" class="touch-pill t-primary text-[11px] px-2 h-8 rounded-full font-extrabold flex items-center gap-1 shadow-xs">
-          <i class="fa-solid fa-comment-dots text-[10px]"></i><span>현황복사</span>
+        <button onclick="copyKakaoStatusReport()" class="touch-pill t-primary text-[10.5px] px-2 h-7 rounded-full font-extrabold flex items-center gap-0.5 shadow-xs">
+          <span>현황복사</span>
         </button>
-        <button onclick="clearAllStops()" class="touch-pill bg-white text-rose-600 border border-rose-200 text-[11px] px-2 h-8 rounded-full font-bold" title="전체 비우기">
+        <button onclick="clearAllStops()" class="touch-pill bg-white text-rose-600 border border-rose-200 text-[10.5px] px-2 h-7 rounded-full font-bold" title="전체 비우기">
           비우기
         </button>
       </div>
     </div>
 
-    <!-- 모드 전환 스위처 (이마트 ↔ 교과서) -->
     <div class="mt-2 grid grid-cols-2 gap-1.5 p-1 rounded-2xl t-soft border">
       <button onclick="switchAppMode('emart')" id="mode-btn-emart" class="touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
         <i class="fa-solid fa-cart-shopping text-[11px]"></i>
@@ -197,7 +185,6 @@
     </div>
   </header>
 
-  <!-- ==================== 회차 / 호차 선택 바 ==================== -->
   <section class="px-3 pt-2.5 pb-1">
     <div class="relative flex items-center gap-1.5">
       <div class="relative flex-1 min-w-0">
@@ -210,7 +197,6 @@
     </div>
   </section>
 
-  <!-- ==================== 상단 요약 지표 4칸 ==================== -->
   <section class="px-3 pt-1.5 pb-1.5 grid grid-cols-4 gap-1.5 text-center">
     <div class="t-surface py-2 px-1 rounded-2xl border shadow-xs">
       <span id="stat-count-label" class="t-muted block text-[10px] font-semibold">완료 / 총박스</span>
@@ -230,7 +216,6 @@
     </div>
   </section>
 
-  <!-- ==================== 정렬 & 시간 설정 컨트롤 바 ==================== -->
   <div class="px-3 py-1.5 flex justify-between items-center gap-1.5 overflow-x-auto">
     <div class="flex items-center gap-1.5 flex-shrink-0">
       <button onclick="openReorderModal()" class="touch-pill px-3 h-7 rounded-full t-primary text-[11px] font-extrabold flex items-center gap-1 shadow-xs">
@@ -260,7 +245,6 @@
     </div>
   </div>
 
-  <!-- ==================== [탭 1: 관제 · 상세카드 뷰] ==================== -->
   <div id="view-control" class="flex-1 flex flex-col">
     <div id="map-header-bar" class="px-3 pt-1 pb-1.5 flex items-center justify-between gap-2 scroll-mt-24">
       <div class="flex items-center gap-1.5">
@@ -268,7 +252,7 @@
           <i class="fa-solid fa-map-pin" style="color: var(--primary);"></i> 카카오맵 경로
         </span>
         <span id="routing-status" class="hidden text-[10px] t-accent-soft border px-2 py-0.5 rounded-full font-bold">
-          <i class="fa-solid fa-spinner fa-spin mr-1"></i>경로 계산중
+          <i class="fa-solid fa-spinner fa-spin mr-1"></i><span id="routing-status-text">경로 계산중</span>
         </span>
       </div>
 
@@ -311,7 +295,6 @@
     <main class="flex-1 px-3 space-y-2.5 pb-6" id="card-list-container"></main>
   </div>
 
-  <!-- ==================== [탭 2: 한눈에 요약표 뷰] ==================== -->
   <div id="view-summary" class="hidden flex-1 flex flex-col px-3 pt-1 pb-6">
     <div class="t-surface border rounded-2xl p-2.5 mb-2.5 flex justify-between items-center text-xs shadow-xs">
       <label class="flex items-center gap-2 cursor-pointer t-ink font-bold text-xs">
@@ -339,7 +322,6 @@
     </div>
   </div>
 
-  <!-- ==================== [탭 3: 이마트 · 교과서 통합 히스토리 뷰] ==================== -->
   <div id="view-history" class="hidden flex-1 flex flex-col px-3 pt-1 pb-6 space-y-2.5">
     <div class="t-surface border-2 rounded-2xl p-3.5 shadow-xs space-y-2.5" style="border-color: var(--primary);">
       <div class="flex items-center justify-between gap-2">
@@ -404,9 +386,7 @@
     </div>
   </div>
 
-  <!-- ==================== [탭 4: 교과서 전용 학교 주소록 & 엑셀 뷰] ==================== -->
   <div id="view-directory" class="hidden flex-1 flex flex-col px-3 pt-1 pb-6 space-y-2.5">
-    <!-- 엑셀 · CSV 출력 카드 -->
     <div class="t-surface border-2 rounded-2xl p-3.5 flex items-center justify-between gap-2 shadow-xs" style="border-color: var(--primary);">
       <div class="min-w-0">
         <h3 class="text-xs font-black t-ink flex items-center gap-1.5">
@@ -425,7 +405,6 @@
       </div>
     </div>
 
-    <!-- 검색 & 1~4호차 필터 칩 -->
     <div class="t-surface border rounded-2xl p-3 space-y-2 shadow-xs">
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
@@ -447,7 +426,6 @@
     <div id="dir-list-container" class="space-y-2"></div>
   </div>
 
-  <!-- ==================== [하단 고정 독: 다음 배송지 + 메인 탭] ==================== -->
   <div class="fixed bottom-0 left-0 right-0 z-[9000] t-surface border-t px-3 pt-2 safe-bottom-area shadow-[0_-8px_24px_rgba(0,0,0,0.09)]">
     <div id="next-stop-dock" class="mb-2 t-accent-soft border-2 rounded-2xl p-2 flex items-center justify-between gap-2" style="border-color: var(--primary);">
       <div class="min-w-0 flex-1 cursor-pointer" onclick="focusNextStopOnMap()">
@@ -492,7 +470,6 @@
     </nav>
   </div>
 
-  <!-- ==================== [모달 1: 초고속 순서편집] ==================== -->
   <div id="reorder-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-2.5">
     <div class="t-surface border-2 w-full max-w-md rounded-2xl p-3.5 shadow-2xl flex flex-col max-h-[90vh]" style="border-color: var(--border-strong);">
       <div class="flex justify-between items-center border-b pb-2.5 mb-2" style="border-color: var(--border);">
@@ -519,7 +496,6 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 2: 통합 배차 등록 (엑셀 + JSON)] ==================== -->
   <div id="import-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-3">
     <div class="t-surface border-2 w-full max-w-md rounded-2xl p-4 shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto" style="border-color: var(--border-strong);">
       <div class="flex justify-between items-center border-b pb-2.5 mb-3" style="border-color: var(--border);">
@@ -539,7 +515,6 @@
           </button>
         </div>
 
-        <!-- 방법 1: 엑셀(.xlsx/.csv) 업로드 -> 자동 JSON 변환 -->
         <div class="t-accent-soft border rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center">
             <label class="font-extrabold text-[11.5px]">방법 1. 엑셀 / CSV 배차 파일 업로드</label>
@@ -554,7 +529,6 @@
           </button>
         </div>
 
-        <!-- 방법 2: JSON 파일 또는 텍스트 붙여넣기 (이마트 OCR JSON 포함) -->
         <div>
           <div class="flex justify-between items-center mb-1.5">
             <label class="t-ink font-bold text-[11px]">방법 2. JSON 파일 / OCR 텍스트 붙여넣기</label>
@@ -581,7 +555,6 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 3: 배송지 개별 추가 / 수정] ==================== -->
   <div id="stop-edit-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-3">
     <div class="t-surface border-2 w-full max-w-md rounded-2xl p-4 shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto" style="border-color: var(--border-strong);">
       <div class="flex justify-between items-center border-b pb-2.5 mb-3" style="border-color: var(--border);">
@@ -677,7 +650,6 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 4: 출차 기준시각] ==================== -->
   <div id="time-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="t-surface border-2 w-full max-w-xs rounded-2xl p-4 shadow-2xl text-center" style="border-color: var(--border-strong);">
       <h3 class="font-extrabold text-sm t-ink mb-1.5">출차 기준시각 설정</h3>
@@ -696,7 +668,6 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 5: 하차 소요시간] ==================== -->
   <div id="unload-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="t-surface border-2 w-full max-w-xs rounded-2xl p-4 shadow-2xl text-center" style="border-color: var(--border-strong);">
       <h3 class="font-extrabold text-sm t-ink mb-1.5">기본 하차 소요 시간 변경</h3>
@@ -718,7 +689,6 @@
     </div>
   </div>
 
-  <!-- ==================== [모달 6: 커스텀 확인/알림] ==================== -->
   <div id="sys-dialog-modal" class="fixed inset-0 z-[100000] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="t-surface border-2 w-full max-w-xs rounded-2xl p-4 shadow-2xl" style="border-color: var(--border-strong);">
       <h3 id="sys-dlg-title" class="font-extrabold text-sm t-ink mb-2">확인</h3>
@@ -733,6 +703,7 @@
   <script>
     const KAKAO_JS_KEY = "19ede2095ba8d77a938462d2d12787ce";
     const HISTORY_ARCHIVE_KEY = "et_unified_history_v1";
+    const GEO_CACHE_KEY = "et_kakao_geo_cache_v1";
 
     const HUBS = {
       emart: { name: "이마트 서귀포점", address: "서귀포시 일주동로 9209", lat: 33.2471, lng: 126.5098 },
@@ -772,8 +743,6 @@
       { key: "서귀포", lat: 33.2540, lng: 126.5600 }
     ];
 
-    // ==================== 교과서 통합 학교 주소록 (57개교 전수 데이터) ====================
-    // [호차, 학교명, 주소, 대표전화, 행정실, 담당직통, 비고, 위도, 경도]
     const RAW_SCHOOLS = [
       [1,"제주교대부설초","제주시 일주동로 61","064-757-7813","064-757-7813","010-8664-9694","",33.5122,126.5515],
       [1,"삼양초등학교","제주시 삼양동 1581","064-720-3300","064-720-3305","010-2692-2300","",33.5228,126.5855],
@@ -870,7 +839,6 @@
       };
     }
 
-    // ==================== 이마트 · 교과서 마스터 세션 ====================
     const EMART_SESSIONS = {
       "22_all": {
         group: "⭐ 오늘 · 신규 회차",
@@ -994,6 +962,7 @@
 
     let kakaoMap = null;
     let kakaoGeocoder = null;
+    let kakaoPlaces = null;
     let mapOverlays = [];
     let roadPolyline = null;
     let lastBounds = null;
@@ -1057,14 +1026,14 @@
       if (!stop) return '';
       if (stop.floorInfo && String(stop.floorInfo).trim() !== '') return String(stop.floorInfo).trim();
       const combined = `${stop.address || ''} ${stop.notes || ''} ${stop.name || ''}`;
-      const dongHo = combined.match(/([A-Za-z0-9가-힣]*\d+동\s*(?:\d+층\s*)?\d+호)/);
+      const dongHo = combined.match(/([A-Za-z0-9가-힣]*\d+동\s*(?:\d+층\s*)?\d+호)(?!차)/);
       if (dongHo) return dongHo[1].trim();
-      const floorHo = combined.match(/((?:지하\s*)?\d+층\s*\d+호)/);
+      const floorHo = combined.match(/((?:지하\s*)?\d+층\s*\d+호)(?!차)/);
       if (floorHo) return floorHo[1].trim();
       const floorOnly = combined.match(/((?:지하\s*)?\d+층(?:\s*사무실)?)/);
       if (floorOnly) return floorOnly[1].trim();
       if (/지하\s*커뮤니티/i.test(combined)) return '지하 커뮤니티';
-      const hoOnly = combined.match(/(\d+호)/);
+      const hoOnly = combined.match(/(?:^|\s)(\d{3,4}호)(?!차)/);
       if (hoOnly) return hoOnly[1].trim();
       return '';
     }
@@ -1082,7 +1051,7 @@
       if (!rawAddr) return '';
       return String(rawAddr)
         .replace(/[\[\]|{}]/g, '')
-        .replace(/([A-Za-z0-9가-힣]*\d+동\s*(?:\d+층\s*)?\d+호|(?:지하\s*)?\d+층\s*\d+호|(?:지하\s*)?\d+층|\d+호)/g, '')
+        .replace(/([A-Za-z0-9가-힣]*\d+동\s*(?:\d+층\s*)?\d+호|(?:지하\s*)?\d+층\s*\d+호|(?:지하\s*)?\d+층|\d+호)(?!차)/g, '')
         .replace(/\s{2,}/g, ' ')
         .trim();
     }
@@ -1099,7 +1068,6 @@
       return badges;
     }
 
-    // ==================== 초기화 및 모드 전환 ====================
     window.addEventListener("DOMContentLoaded", () => {
       initKakaoSdk();
       initMap();
@@ -1111,6 +1079,7 @@
         : (savedMode === 'textbook' ? 'textbook' : 'emart');
       switchAppMode(initialMode, true);
     });
+
     function switchAppMode(newMode, isInit = false, skipLoad = false) {
       appMode = newMode === 'textbook' ? 'textbook' : 'emart';
       localStorage.setItem('et_unified_mode', appMode);
@@ -1119,17 +1088,14 @@
       const metaTheme = document.getElementById('meta-theme-color');
       if (metaTheme) metaTheme.setAttribute('content', appMode === 'emart' ? '#FFFFFF' : '#EFE7DA');
 
-      // 헤더 UI 전환
       const isTb = appMode === 'textbook';
       document.getElementById('hdr-brand-icon').className = isTb ? 'fa-solid fa-book-open' : 'fa-solid fa-cart-shopping';
       document.getElementById('hdr-brand-title').innerText = isTb ? '교과서' : '이마트';
-      document.getElementById('hdr-brand-badge').innerText = isTb ? '학교운송' : '배송';
-      document.getElementById('hdr-import-label').innerText = isTb ? '엑셀·배차' : '배차등록';
+      document.getElementById('hdr-import-label').innerText = isTb ? '엑셀배차' : '배차등록';
       document.getElementById('stat-count-label').innerText = isTb ? '완료 / 총개교' : '완료 / 총박스';
       document.getElementById('summary-col3-label').innerText = isTb ? '제약 · 호차' : '물량 · 층수';
       document.getElementById('summary-excel-btn').classList.toggle('hidden', !isTb);
 
-      // 상단 모드 버튼 스타일
       const btnE = document.getElementById('mode-btn-emart');
       const btnT = document.getElementById('mode-btn-textbook');
       if (isTb) {
@@ -1140,7 +1106,6 @@
         btnT.className = "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
       }
 
-      // 이마트 전환 시 주소록 탭에 있었다면 관제 탭으로 복귀
       if (!isTb && activeMainTab === 'directory') {
         switchMainTab('control');
       } else {
@@ -1210,7 +1175,7 @@
       const el = document.getElementById('current-clock');
       const update = () => {
         const d = new Date();
-        el.innerText = `현재시각 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        el.innerText = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
       };
       update();
       setInterval(update, 1000);
@@ -1297,7 +1262,6 @@
       if (nextIdx !== -1) toggleDone(nextIdx);
     }
 
-    // ==================== LocalStorage 분리 저장 ====================
     function saveToLocalStorage() {
       const pref = getStoragePrefix();
       localStorage.setItem(`${pref}active_session`, currentSessionKey);
@@ -1401,7 +1365,6 @@
       showToast("완료 기록이 초기화되었습니다.");
     }
 
-    // ==================== 경로 연산 & 타임라인 ====================
     function refreshMapBannerIfVisible() {
       const idx = getSelectedStopIndex();
       const banner = document.getElementById('map-selected-banner');
@@ -1452,7 +1415,14 @@
       }
 
       const statusBox = document.getElementById('routing-status');
+      const statusText = document.getElementById('routing-status-text');
+      if (statusText) statusText.innerText = '정밀 좌표 확인중';
       statusBox.classList.remove('hidden');
+
+      await verifyAndCorrectCurrentSessionCoords(reqSeq);
+      if (reqSeq !== routingRequestSeq) return;
+
+      if (statusText) statusText.innerText = '경로 계산중';
 
       const startDepot = getCurrentDepot();
       const returnHub = getCurrentReturnHub();
@@ -1689,7 +1659,6 @@
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
-    // ==================== 초고속 순서편집 모달 ====================
     function openReorderModal() {
       const pending = stops.filter(s => !s.completed);
       if (pending.length <= 1) return showToast("순서를 변경할 미완료 배송지가 2곳 이상이어야 합니다.");
@@ -1778,7 +1747,6 @@
       showToast("코스 순서가 즉시 적용되었습니다.");
     }
 
-    // ==================== 카드 & 요약표 렌더링 ====================
     function renderSummaryTable() {
       const body = document.getElementById('summary-list-body');
       if (!body) return;
@@ -1852,7 +1820,7 @@
           <div class="t-surface border rounded-2xl p-8 text-center my-4 space-y-3 shadow-xs">
             <div class="text-3xl" style="color: var(--primary);"><i class="fa-solid ${isTb ? 'fa-book-open' : 'fa-cart-flatbed'}"></i></div>
             <div class="text-sm font-extrabold t-ink">현재 코스에 등록된 배송지가 없습니다.</div>
-            <div class="text-xs t-muted">${isTb ? '상단 [엑셀·배차]로 엑셀 파일을 올리거나 [주소록·엑셀]에서 학교를 추가하세요.' : '상단 [배차등록]으로 OCR JSON이나 엑셀을 등록하세요.'}</div>
+            <div class="text-xs t-muted">${isTb ? '상단 [엑셀배차]로 엑셀 파일을 올리거나 [주소록]에서 학교를 추가하세요.' : '상단 [배차등록]으로 OCR JSON이나 엑셀을 등록하세요.'}</div>
             <div class="flex justify-center gap-2 pt-2">
               <button onclick="openImportModal()" class="touch-pill px-4 h-9 rounded-full t-secondary font-extrabold text-xs">엑셀 · JSON 등록</button>
               <button onclick="openStopEditModal(-1)" class="touch-pill px-4 h-9 rounded-full t-primary font-extrabold text-xs">직접 추가</button>
@@ -1895,7 +1863,6 @@
           ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${stop.sectionTag === '오후' ? 't-primary' : 't-secondary'}">${esc(stop.sectionTag)}</span>`
           : '';
 
-        // 통화 버튼 (교과서: 대표 / 행정실 / 직통 3종, 이마트: 단일 통화)
         let actionRowHtml = '';
         if (isTb) {
           const pMain = stop.phone && stop.phone.replace(/[^0-9]/g, '').length >= 9 ? stop.phone.replace(/[^0-9]/g, '') : '';
@@ -2021,7 +1988,6 @@
       }
     }
 
-    // ==================== 교과서 57개교 주소록 ====================
     function setDirCarFilter(carKey) {
       dirCarFilter = carKey;
       ['ALL', '1', '2', '3', '4'].forEach(k => {
@@ -2054,7 +2020,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map((item, idx) => {
+      container.innerHTML = filtered.map(item => {
         const pMain = item.phone ? item.phone.replace(/[^0-9]/g, '') : '';
         const pAdm = item.adminPhone ? item.adminPhone.replace(/[^0-9]/g, '') : '';
         const pMgr = item.managerPhone ? item.managerPhone.replace(/[^0-9]/g, '') : '';
@@ -2125,7 +2091,6 @@
       showToast(`[${ref.name}] 현재 코스에 추가되었습니다.`);
     }
 
-    // ==================== 복사 & 보고 ====================
     function copyStopTitle(idx) {
       const s = stops[idx]; if (!s) return;
       const title = getFullTitle(s, idx);
@@ -2221,7 +2186,6 @@
       }, 1600);
     }
 
-    // ==================== 카카오맵 초기화 & 렌더링 ====================
     function initMap() {
       const container = document.getElementById('map');
       if (typeof kakao === 'undefined' || !kakao.maps) {
@@ -2238,11 +2202,22 @@
         level: 8
       });
 
-      if (kakao.maps.services && kakao.maps.services.Geocoder) {
-        kakaoGeocoder = new kakao.maps.services.Geocoder();
+      if (kakao.maps.services) {
+        if (kakao.maps.services.Geocoder) kakaoGeocoder = new kakao.maps.services.Geocoder();
+        if (kakao.maps.services.Places) kakaoPlaces = new kakao.maps.services.Places();
       }
       setTimeout(() => { if (kakaoMap) kakaoMap.relayout(); }, 300);
     }
+
+    window.addEventListener('resize', () => {
+      if (mapDisplayState === 1) {
+        const wrapper = document.getElementById('map-wrapper');
+        if (wrapper) wrapper.style.height = `${Math.max(520, Math.round(window.innerHeight * 0.68))}px`;
+      }
+      if (kakaoMap && mapDisplayState !== 2) {
+        setTimeout(() => kakaoMap.relayout(), 120);
+      }
+    });
 
     function showMapBanner(idx) {
       const s = stops[idx];
@@ -2290,16 +2265,16 @@
 
     function focusDepotOnMap() {
       if (!kakaoMap) return;
+      const depot = getCurrentDepot();
       if (activeMainTab !== 'control') switchMainTab('control');
       const wasClosed = (mapDisplayState === 2);
       if (wasClosed) setMapMode(0, true);
       hideMapBanner();
       scrollMapIntoView();
-      const depot = getCurrentDepot();
 
       const focusAction = () => {
         kakaoMap.relayout();
-        kakaoMap.setLevel(6);
+        kakaoMap.setLevel(5);
         kakaoMap.panTo(new kakao.maps.LatLng(depot.lat, depot.lng));
       };
       if (wasClosed) setTimeout(focusAction, 310);
@@ -2310,13 +2285,13 @@
       if (!kakaoMap) return;
       const wasClosed = (mapDisplayState === 2);
       if (wasClosed) setMapMode(0, true);
-      const depot = getCurrentDepot();
 
       const fitAction = () => {
         kakaoMap.relayout();
         if (lastBounds) kakaoMap.setBounds(lastBounds, 36, 36, 36, 36);
         else {
-          kakaoMap.setLevel(8);
+          const depot = getCurrentDepot();
+          kakaoMap.setLevel(7);
           kakaoMap.panTo(new kakao.maps.LatLng(depot.lat, depot.lng));
         }
       };
@@ -2338,14 +2313,30 @@
       });
 
       if (mode === 0) {
-        wrapper.style.height = "245px"; wrapper.style.opacity = "1"; wrapper.style.borderWidth = "1px";
-        section.classList.remove('pb-0'); section.classList.add('pb-2.5');
+        section.classList.remove('px-0', 'pb-0');
+        section.classList.add('px-3', 'pb-2.5');
+        wrapper.classList.remove('rounded-none');
+        wrapper.classList.add('rounded-2xl');
+        wrapper.style.height = "245px";
+        wrapper.style.opacity = "1";
+        wrapper.style.borderWidth = "1px";
       } else if (mode === 1) {
-        wrapper.style.height = "410px"; wrapper.style.opacity = "1"; wrapper.style.borderWidth = "1px";
-        section.classList.remove('pb-0'); section.classList.add('pb-2.5');
+        section.classList.remove('px-3', 'pb-0');
+        section.classList.add('px-0', 'pb-2.5');
+        wrapper.classList.remove('rounded-2xl');
+        wrapper.classList.add('rounded-none');
+        wrapper.style.height = `${Math.max(520, Math.round(window.innerHeight * 0.68))}px`;
+        wrapper.style.opacity = "1";
+        wrapper.style.borderWidth = "1px 0px";
+        if (!skipAutoFit) scrollMapIntoView();
       } else {
-        wrapper.style.height = "0px"; wrapper.style.opacity = "0"; wrapper.style.borderWidth = "0px";
-        section.classList.remove('pb-2.5'); section.classList.add('pb-0');
+        section.classList.remove('px-0', 'pb-2.5');
+        section.classList.add('px-3', 'pb-0');
+        wrapper.classList.remove('rounded-none');
+        wrapper.classList.add('rounded-2xl');
+        wrapper.style.height = "0px";
+        wrapper.style.opacity = "0";
+        wrapper.style.borderWidth = "0px";
       }
 
       if (!skipAutoFit && mode !== 2) {
@@ -2434,7 +2425,6 @@
       }
     }
 
-    // ==================== 상태 변경 & 순서 조작 ====================
     function toggleDone(index) {
       const stop = stops[index];
       if (!stop) return;
@@ -2484,7 +2474,6 @@
       showToast("원래 순서로 정렬되었습니다.");
     }
 
-    // ==================== 통합 엑셀 / JSON 배차 등록 & 다운로드 ====================
     function openImportModal() {
       document.getElementById('imp-modal-title').innerHTML = `<i class="fa-solid fa-file-import" style="color: var(--primary);"></i> ${appMode === 'textbook' ? '교과서 엑셀 · JSON 배차 등록' : '이마트 OCR JSON · 엑셀 배차 등록'}`;
       document.getElementById('import-modal').classList.remove('hidden');
@@ -2506,7 +2495,7 @@
     function copyGeminiPromptTemplate() {
       const promptTxt = appMode === 'textbook'
         ? `교과서 배차표 사진이나 문서를 아래 JSON 배열로만 추출해줘 (설명 없이 JSON만 출력):\n[{"sectionTag":"1호차","name":"중문초","address":"서귀포시 천제연로 231","floorInfo":"13시 이후 하차","goods":"교과서","quantity":1,"phone":"064-738-8025","adminPhone":"064-738-8024","managerPhone":"010-0000-0000","riskTag":"13시이후","notes":"특이사항"}]`
-        : `이마트 배송 전표 사진들을 아래 JSON 배열 규격으로만 정확히 추출해줘 (설명 없이 1줄 압축 JSON만 출력):\n[{"sectionTag":"오전또는오후","name":"수령인또는상호","address":"서귀포시 도로명주소","floorInfo":"동호수또는층수","goods":"품목명","quantity":10,"phone":"010-0000-0000","riskTag":"특이태그","notes":"배송메모"}]`;
+        : `이마트 배송 전표 사진들을 아래 JSON 배열 규격으로만 정확히 추출해줘 (설명 없이 1줄 압축 JSON 코드만 출력):\n[{"sectionTag":"오전또는오후","name":"수령인또는상호","address":"서귀포시 도로명주소","floorInfo":"동호수또는층수","goods":"품목명","quantity":10,"phone":"010-0000-0000","riskTag":"특이태그","notes":"배송메모"}]`;
       copyToClipboard(promptTxt, "AI 추출용 프롬프트 복사 완료");
     }
 
@@ -2552,7 +2541,6 @@
       const wb = XLSX.utils.book_new();
       const meta = getCurrentMeta();
 
-      // Sheet 1: 현재 코스 상세 타임라인
       const timelineRows = [
         [`${appMode === 'textbook' ? '교과서 운송' : '이마트 배송'} 타임라인 (${meta ? meta.name : currentSessionKey})`],
         [`거점: ${getCurrentDepot().name} 출발${getCurrentReturnHub() ? ` ➔ ${getCurrentReturnHub().name} 종료` : ''}`, `출차시각: ${departureTime}`, `기본하차: ${defaultUnloadMinutes}분`, `마감예상: ${document.getElementById('stat-finish-eta')?.innerText || '--:--'}`],
@@ -2570,7 +2558,6 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(timelineRows), "현재 코스 타임라인");
 
       if (appMode === 'textbook') {
-        // Sheet 2: 호차별 배차 요약
         const sumRows = [
           ["제주 교과서 운송 호차별 배차 요약"],
           ["호차/코스", "배정 개교", "출발 거점", "마감/복귀지"]
@@ -2582,7 +2569,6 @@
         });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumRows), "호차별 요약");
 
-        // Sheet 3: 전체 학교 주소록
         const dirRows = [["호차", "학교명", "도로명 주소", "대표전화", "행정실", "담당자 직통", "확인사항"]];
         ALL_SCHOOLS_DIRECTORY.forEach(sc => {
           dirRows.push([`${sc.car}호차`, sc.name, sc.address, sc.phone, sc.adminPhone, sc.managerPhone, sc.note]);
@@ -2611,96 +2597,10 @@
           s.completed ? `완료(${s.completedAt})` : '대기', s.notes || ''
         ].map(csvCell).join(','));
       });
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      triggerBlobDownload(blob, `${appMode === 'textbook' ? '교과서' : '이마트'}_배차_${currentSessionKey}.csv`);
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      triggerBlobDownload(new Blob(["\uFEFF" + lines.join('\n')], { type: "text/csv;charset=utf-8;" }), `${appMode === 'textbook' ? '교과서' : '이마트'}_배차_${stamp}.csv`);
       showToast("CSV 파일 다운로드 완료");
-    }
-
-    // 엑셀 파일을 읽어 표준 JSON 배열로 자동 변환 -> 공용 파이프라인 적용
-    async function handleExcelFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      if (typeof XLSX === 'undefined') return uiAlert("엑셀 라이브러리가 아직 로드되지 않았습니다.");
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-        if (!rows || rows.length < 2) return uiAlert("엑셀 파일에 유효한 배차 행이 없습니다.");
-
-        // 헤더 행 자동 탐색
-        let headerIdx = 0;
-        let col = {};
-        for (let i = 0; i < Math.min(rows.length, 15); i++) {
-          const r = rows[i].map(c => String(c || '').replace(/\s+/g, ''));
-          const joined = r.join(' ');
-          if (joined.includes('학교') || joined.includes('상호') || joined.includes('수령') || joined.includes('배송지') || joined.includes('주소')) {
-            headerIdx = i;
-            r.forEach((txt, idx) => {
-              if (!txt) return;
-              if (col.section === undefined && (txt.includes('호차') || txt.includes('구분') || txt.includes('회차'))) col.section = idx;
-              else if (col.name === undefined && (txt.includes('학교') || txt.includes('상호') || txt.includes('수령') || txt.includes('배송지') || txt.includes('거래처') || txt.includes('성명'))) col.name = idx;
-              else if (col.address === undefined && (txt.includes('주소') || txt.includes('소재지'))) col.address = idx;
-              else if (col.floor === undefined && (txt.includes('동호') || txt.includes('층') || txt.includes('상세'))) col.floor = idx;
-              else if (col.goods === undefined && (txt.includes('품목') || txt.includes('상품'))) col.goods = idx;
-              else if (col.qty === undefined && (txt.includes('수량') || txt.includes('박스') || txt.includes('부수'))) col.qty = idx;
-              else if (col.adminPhone === undefined && (txt.includes('행정실') || txt.includes('사무실'))) col.adminPhone = idx;
-              else if (col.mgrPhone === undefined && (txt.includes('직통') || txt.includes('담당') || txt.includes('휴대폰'))) col.mgrPhone = idx;
-              else if (col.phone === undefined && (txt.includes('전화') || txt.includes('연락처'))) col.phone = idx;
-              else if (col.notes === undefined && (txt.includes('비고') || txt.includes('메모') || txt.includes('특이') || txt.includes('제약'))) col.notes = idx;
-            });
-            break;
-          }
-        }
-
-        // 헤더가 없는 단순 표일 때 폴백 (0:이름, 1:주소, 2:수량, 3:전화, 4:메모)
-        if (col.name === undefined && col.address === undefined) {
-          headerIdx = 0;
-          col = { name: 0, address: 1, qty: 2, phone: 3, notes: 4 };
-        }
-
-        const convertedJson = [];
-        for (let i = headerIdx + 1; i < rows.length; i++) {
-          const r = rows[i];
-          if (!r || !r.some(c => String(c || '').trim() !== '')) continue;
-          const name = col.name !== undefined ? String(r[col.name] || '').trim() : '';
-          let address = col.address !== undefined ? String(r[col.address] || '').trim() : '';
-          if (!name && !address) continue;
-          if (name.includes('합계') || name.includes('총계')) continue;
-
-          // 교과서 모드일 때 학교 주소록 자동 매칭 보강
-          const dirRef = appMode === 'textbook' ? findSchoolInDirectory(name) : null;
-          if (!address && dirRef) address = dirRef.address;
-
-          const rawQty = col.qty !== undefined ? r[col.qty] : 1;
-          const quantity = Math.max(1, parseInt(String(rawQty).replace(/[^0-9]/g, ''), 10) || 1);
-          const notes = (col.notes !== undefined ? String(r[col.notes] || '').trim() : '') || (dirRef ? dirRef.note : '');
-
-          convertedJson.push({
-            sectionTag: (col.section !== undefined ? String(r[col.section] || '').trim() : '') || (dirRef ? `${dirRef.car}호차` : ''),
-            name: name || address,
-            address: address || (appMode === 'textbook' ? '제주시' : '서귀포시'),
-            floorInfo: col.floor !== undefined ? String(r[col.floor] || '').trim() : '',
-            goods: (col.goods !== undefined ? String(r[col.goods] || '').trim() : '') || (appMode === 'textbook' ? '교과서' : '이마트 배송품'),
-            quantity,
-            phone: (col.phone !== undefined ? String(r[col.phone] || '').trim() : '') || (dirRef ? dirRef.phone : ''),
-            adminPhone: (col.adminPhone !== undefined ? String(r[col.adminPhone] || '').trim() : '') || (dirRef ? dirRef.adminPhone : ''),
-            managerPhone: (col.mgrPhone !== undefined ? String(r[col.mgrPhone] || '').trim() : '') || (dirRef ? dirRef.managerPhone : ''),
-            notes,
-            lat: dirRef ? dirRef.lat : undefined,
-            lng: dirRef ? dirRef.lng : undefined
-          });
-        }
-
-        if (convertedJson.length === 0) return uiAlert("변환할 수 있는 배송지 행이 없습니다.");
-        document.getElementById('json-paste-area').value = JSON.stringify(convertedJson);
-        await applyPastedJsonData();
-      } catch (e) {
-        await uiAlert("엑셀 읽기 오류: " + e.message);
-      } finally {
-        event.target.value = '';
-      }
     }
 
     async function handleJsonFileUpload(event) {
@@ -2709,45 +2609,225 @@
       try {
         document.getElementById('json-paste-area').value = await file.text();
         await applyPastedJsonData();
-      } catch (e) { await uiAlert("파일 읽기 오류: " + e.message); }
+      } catch (e) { await uiAlert("JSON 파일 읽기 오류: " + e.message); }
       finally { event.target.value = ''; }
+    }
+
+    async function handleExcelFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        event.target.value = '';
+        return uiAlert("엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (!rows || rows.length < 2) throw new Error("엑셀 파일에 유효한 데이터가 없습니다.");
+
+        let headerIdx = 0;
+        let col = {};
+        for (let i = 0; i < Math.min(rows.length, 10); i++) {
+          const joined = rows[i].join(' ');
+          if (/학교|상호|수령|업체|배송지|주소/.test(joined)) {
+            headerIdx = i;
+            rows[i].forEach((cell, idx) => {
+              const h = String(cell || '').replace(/\s+/g, '');
+              if (/호차|구분|회차|오전/.test(h) && col.section === undefined) col.section = idx;
+              else if (/학교|상호|수령|업체|이름|배송지/.test(h) && col.name === undefined) col.name = idx;
+              else if (/주소|도로명|소재지/.test(h) && col.address === undefined) col.address = idx;
+              else if (/동호|층|건물|상세|특이|조건/.test(h) && col.floor === undefined) col.floor = idx;
+              else if (/품목|상품/.test(h) && col.goods === undefined) col.goods = idx;
+              else if (/수량|박스|부수/.test(h) && col.qty === undefined) col.qty = idx;
+              else if (/행정실|사무실/.test(h) && col.adminPhone === undefined) col.adminPhone = idx;
+              else if (/직통|담당|휴대/.test(h) && col.mgrPhone === undefined) col.mgrPhone = idx;
+              else if (/전화|연락/.test(h) && col.phone === undefined) col.phone = idx;
+              else if (/메모|비고|확인/.test(h) && col.notes === undefined) col.notes = idx;
+            });
+            break;
+          }
+        }
+
+        if (col.name === undefined) col.name = 0;
+        if (col.address === undefined && rows[headerIdx].length > 1) col.address = 1;
+
+        const jsonList = [];
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || !r.some(v => String(v || '').trim() !== '')) continue;
+          const name = String(r[col.name] || '').trim();
+          if (!name || /합계|총계|소계/.test(name)) continue;
+
+          jsonList.push({
+            sectionTag: col.section !== undefined ? String(r[col.section] || '').trim() : '',
+            name,
+            address: col.address !== undefined ? String(r[col.address] || '').trim() : '',
+            floorInfo: col.floor !== undefined ? String(r[col.floor] || '').trim() : '',
+            goods: col.goods !== undefined ? String(r[col.goods] || '').trim() : '',
+            quantity: col.qty !== undefined ? r[col.qty] : 1,
+            phone: col.phone !== undefined ? String(r[col.phone] || '').trim() : '',
+            adminPhone: col.adminPhone !== undefined ? String(r[col.adminPhone] || '').trim() : '',
+            managerPhone: col.mgrPhone !== undefined ? String(r[col.mgrPhone] || '').trim() : '',
+            notes: col.notes !== undefined ? String(r[col.notes] || '').trim() : ''
+          });
+        }
+
+        if (jsonList.length === 0) throw new Error("추출된 배송지가 없습니다. 첫 행에 '학교명/수령인', '도로명주소' 열이 있는지 확인해 주세요.");
+        document.getElementById('json-paste-area').value = JSON.stringify(jsonList);
+        await applyPastedJsonData();
+      } catch (e) {
+        await uiAlert("엑셀 변환 오류: " + e.message);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function loadGeoCache() {
+      try {
+        const raw = localStorage.getItem(GEO_CACHE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveGeoCache(cache) {
+      try {
+        localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache));
+      } catch (e) {}
+    }
+
+    function isValidJejuCoord(lat, lng) {
+      return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 33.0 && lat <= 33.68 && lng >= 126.0 && lng <= 127.05;
     }
 
     function geocodeByKakao(addressStr) {
       return new Promise(resolve => {
-        if (!kakaoGeocoder) return resolve(null);
-        const timer = setTimeout(() => resolve(null), 2000);
+        if (!kakaoGeocoder || !addressStr) return resolve(null);
+        const timer = setTimeout(() => resolve(null), 2200);
         kakaoGeocoder.addressSearch(addressStr, (result, status) => {
           clearTimeout(timer);
           if (status === kakao.maps.services.Status.OK && result && result[0]) {
-            resolve({ lat: parseFloat(Number(result[0].y).toFixed(6)), lng: parseFloat(Number(result[0].x).toFixed(6)) });
-          } else resolve(null);
+            const lat = parseFloat(Number(result[0].y).toFixed(6));
+            const lng = parseFloat(Number(result[0].x).toFixed(6));
+            if (isValidJejuCoord(lat, lng)) return resolve({ lat, lng });
+          }
+          resolve(null);
         });
       });
     }
 
-    async function resolveStopCoordinates(addressStr, idx, fallbackLat, fallbackLng) {
-      if (fallbackLat && fallbackLng && fallbackLat >= 33.0 && fallbackLat <= 33.7 && fallbackLng >= 126.0 && fallbackLng <= 127.1) {
-        return { lat: fallbackLat, lng: fallbackLng };
-      }
+    function geocodeByKakaoKeyword(keyword) {
+      return new Promise(resolve => {
+        if (!kakaoPlaces || !keyword) return resolve(null);
+        const timer = setTimeout(() => resolve(null), 2200);
+        kakaoPlaces.keywordSearch(keyword, (result, status) => {
+          clearTimeout(timer);
+          if (status === kakao.maps.services.Status.OK && result && result.length > 0) {
+            const jejuHit = result.find(r => isValidJejuCoord(Number(r.y), Number(r.x)));
+            if (jejuHit) {
+              return resolve({
+                lat: parseFloat(Number(jejuHit.y).toFixed(6)),
+                lng: parseFloat(Number(jejuHit.x).toFixed(6))
+              });
+            }
+          }
+          resolve(null);
+        });
+      });
+    }
+
+    async function resolveStopCoordinates(addressStr, idx, fallbackLat, fallbackLng, placeName = '') {
       const clean = getCleanRoadAddress(addressStr);
-      const q = clean.startsWith("제주") || clean.startsWith("서귀포") ? clean : `제주특별자치도 ${clean}`;
-      const kakaoCoords = await geocodeByKakao(q);
-      if (kakaoCoords) return kakaoCoords;
+      const q = clean ? (clean.startsWith("제주") || clean.startsWith("서귀포") ? clean : `제주특별자치도 ${clean}`) : '';
+      const cacheKey = q || (placeName ? `kw:${placeName}` : '');
+      const cache = loadGeoCache();
+
+      if (cacheKey && cache[cacheKey] && isValidJejuCoord(cache[cacheKey].lat, cache[cacheKey].lng)) {
+        return { lat: cache[cacheKey].lat, lng: cache[cacheKey].lng, geoVerified: true };
+      }
+
+      if (q) {
+        const kakaoCoords = await geocodeByKakao(q);
+        if (kakaoCoords) {
+          cache[cacheKey] = kakaoCoords;
+          saveGeoCache(cache);
+          return { ...kakaoCoords, geoVerified: true };
+        }
+      }
+
+      const cleanName = String(placeName || '').replace(/\(.*?\)/g, '').trim();
+      if (cleanName) {
+        const kwQuery = cleanName.startsWith('제주') || cleanName.startsWith('서귀포') ? cleanName : `제주 ${cleanName}`;
+        const kwCoords = await geocodeByKakaoKeyword(kwQuery);
+        if (kwCoords) {
+          if (cacheKey) {
+            cache[cacheKey] = kwCoords;
+            saveGeoCache(cache);
+          }
+          return { ...kwCoords, geoVerified: true };
+        }
+      }
+
+      if (isValidJejuCoord(Number(fallbackLat), Number(fallbackLng))) {
+        return { lat: Number(fallbackLat), lng: Number(fallbackLng), geoVerified: false };
+      }
 
       for (const item of JEJU_COORD_DICT) {
         if (clean.includes(item.key)) {
           const jLat = ((idx % 5) - 2) * 0.00035;
           const jLng = ((idx % 3) - 1) * 0.00035;
-          return { lat: parseFloat((item.lat + jLat).toFixed(4)), lng: parseFloat((item.lng + jLng).toFixed(4)) };
+          return { lat: parseFloat((item.lat + jLat).toFixed(4)), lng: parseFloat((item.lng + jLng).toFixed(4)), geoVerified: false };
         }
       }
       const depot = getCurrentDepot();
       const angle = (idx * 45) * (Math.PI / 180);
       return {
         lat: parseFloat((depot.lat + Math.sin(angle) * 0.004).toFixed(4)),
-        lng: parseFloat((depot.lng + Math.cos(angle) * 0.004).toFixed(4))
+        lng: parseFloat((depot.lng + Math.cos(angle) * 0.004).toFixed(4)),
+        geoVerified: false
       };
+    }
+
+    async function verifyAndCorrectCurrentSessionCoords(reqSeq) {
+      if (!kakaoGeocoder && !kakaoPlaces) return;
+      const targetStops = stops;
+
+      const hubsToCheck = [getCurrentDepot(), getCurrentReturnHub()].filter(Boolean);
+      for (const hub of hubsToCheck) {
+        if (hub.geoVerified) continue;
+        const c = await resolveStopCoordinates(hub.address, 0, hub.lat, hub.lng, hub.name);
+        if (reqSeq !== routingRequestSeq || stops !== targetStops) return;
+        if (c.geoVerified) {
+          hub.lat = c.lat;
+          hub.lng = c.lng;
+          hub.geoVerified = true;
+        }
+      }
+
+      const unverified = targetStops
+        .map((s, idx) => ({ s, idx }))
+        .filter(({ s }) => !s.geoVerified && (s.address || s.name));
+
+      for (let i = 0; i < unverified.length; i += 4) {
+        if (reqSeq !== routingRequestSeq || stops !== targetStops) return;
+        const chunk = unverified.slice(i, i + 4);
+        await Promise.all(chunk.map(async ({ s, idx }) => {
+          const c = await resolveStopCoordinates(s.address, idx, s.lat, s.lng, s.name);
+          if (reqSeq !== routingRequestSeq || stops !== targetStops) return;
+          if (c.geoVerified) {
+            s.lat = c.lat;
+            s.lng = c.lng;
+            s.geoVerified = true;
+            if (appMode === 'textbook') {
+              const dirRef = findSchoolInDirectory(s.name);
+              if (dirRef) { dirRef.lat = c.lat; dirRef.lng = c.lng; }
+            }
+          }
+        }));
+      }
     }
 
     async function applyPastedJsonData() {
@@ -2773,7 +2853,7 @@
         const name = String(item.name || item.recipient || `배송지 ${i + 1}`).trim();
         const dirRef = appMode === 'textbook' ? findSchoolInDirectory(name) : null;
         const address = String(item.address || item.addr || (dirRef ? dirRef.address : (appMode === 'textbook' ? '제주시' : '서귀포시'))).trim();
-        const coords = await resolveStopCoordinates(address, i, Number(item.lat || (dirRef && dirRef.lat)), Number(item.lng || item.lon || (dirRef && dirRef.lng)));
+        const coords = await resolveStopCoordinates(address, i, Number(item.lat || (dirRef && dirRef.lat)), Number(item.lng || item.lon || (dirRef && dirRef.lng)), name);
         const rawQty = item.quantity ?? item.qty ?? item.boxQty ?? 1;
         const quantity = Math.max(1, parseInt(String(rawQty).replace(/[^0-9]/g, ''), 10) || 1);
 
@@ -2793,6 +2873,7 @@
           customUnload: item.customUnload !== undefined ? Number(item.customUnload) : undefined,
           lat: coords.lat,
           lng: coords.lng,
+          geoVerified: Boolean(coords.geoVerified),
           completed: Boolean(item.completed),
           completedAt: item.completedAt || null
         });
@@ -2809,7 +2890,6 @@
       showToast(`총 ${stops.length}곳 배차 정밀 세팅 완료`);
     }
 
-    // ==================== 개별 추가/수정 & 시간 설정 모달 ====================
     function setInputVal(id, val) {
       const el = document.getElementById(id);
       if (el) el.value = val;
@@ -2890,20 +2970,24 @@
         const target = stops[idx];
         const addrChanged = (target.address !== address);
         Object.assign(target, { sectionTag, name, address, floorInfo, goods, quantity, phone, adminPhone, managerPhone, riskTag, notes });
-        if (addrChanged) {
-          const coords = await resolveStopCoordinates(address, idx);
-          target.lat = coords.lat; target.lng = coords.lng;
+        if (addrChanged || !target.geoVerified) {
+          target.geoVerified = false;
+          const coords = await resolveStopCoordinates(address, idx, target.lat, target.lng, name);
+          target.lat = coords.lat;
+          target.lng = coords.lng;
+          target.geoVerified = Boolean(coords.geoVerified);
         }
         closeStopEditModal();
         if (addrChanged) scheduleNavigationRouting(false, 200);
         else recalculateWithoutNetwork();
         showToast(`[${name}] 수정 완료`);
       } else {
-        const coords = await resolveStopCoordinates(address, stops.length);
+        const coords = await resolveStopCoordinates(address, stops.length, null, null, name);
         const newStop = {
           id: `${appMode}_custom_${Date.now()}`,
           sectionTag, name, address, floorInfo, goods, quantity, phone, adminPhone, managerPhone, riskTag, notes,
           lat: coords.lat, lng: coords.lng,
+          geoVerified: Boolean(coords.geoVerified),
           completed: false, completedAt: null
         };
         stops.push(newStop);
@@ -2960,7 +3044,6 @@
       }
     }
 
-    // ==================== 이마트 · 교과서 통합 히스토리 ====================
     function getHistoryArchive() {
       try {
         const raw = localStorage.getItem(HISTORY_ARCHIVE_KEY);
@@ -3242,10 +3325,10 @@
                   </div>
                   <h4 class="text-xs font-black t-ink mt-1 truncate">${esc(s.name)}</h4>
                   <p class="text-[10.5px] t-muted mt-0.5 truncate">${esc(s.depotName)} 출발${s.returnName ? ` ➔ ${esc(s.returnName)} 종료` : ''}</p>
-                  ${previewNames ? `<p class="text-[10.5px] t-ink opacity-80 mt-1 truncate">${esc(previewNames)}</p>` : `<p class="text-[10.5px] t-muted mt-1">등록된 배송지 없음</p>`}
+                  ${previewNames ? `<p class="text-[10px] t-ink opacity-80 mt-1 truncate">${esc(previewNames)}</p>` : `<p class="text-[10px] t-muted mt-1">등록된 배송지 없음</p>`}
                 </div>
                 <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span class="text-[10.5px] font-black px-2 py-0.5 rounded-lg t-soft border t-ink">${s.doneStops}/${s.totalStops} (${pct}%)</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-lg t-soft border t-ink">${s.doneStops}/${s.totalStops} (${pct}%)</span>
                   <button data-mode="${s.mode}" data-key="${esc(s.key)}" onclick="openSessionFromHistory(this.dataset.mode, this.dataset.key)" class="touch-pill px-3 h-7 rounded-lg t-secondary text-[11px] font-extrabold">열기</button>
                 </div>
               </div>
