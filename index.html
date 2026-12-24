@@ -457,10 +457,39 @@
       </button>
     </div>
 
+    <div class="mt-2.5 flex gap-1.5" role="tablist" aria-label="스팟 보기 전환">
+      <button onclick="setSpotView('list')" id="spot-view-btn-list" class="touch-pill flex-1 h-9 rounded-xl text-xs font-black t-primary">목록</button>
+      <button onclick="setSpotView('map')" id="spot-view-btn-map" class="touch-pill flex-1 h-9 rounded-xl text-xs font-bold t-soft border t-muted">지도</button>
+    </div>
+
+    <div id="spot-map-wrap" class="hidden mt-2.5">
+      <div class="flex items-center gap-1.5 mb-1.5">
+        <button onclick="toggleSpotHideDone()" id="spot-hide-done-btn" class="touch-pill h-9 px-3 rounded-xl text-[11px] font-extrabold t-soft border t-muted" aria-pressed="false">완료 숨기기</button>
+        <button onclick="fitSpotMap()" class="touch-pill h-9 px-3 rounded-xl text-[11px] font-extrabold t-soft border t-ink">전체 보기</button>
+        <span id="spot-map-status" class="text-[11px] font-bold t-muted truncate"></span>
+      </div>
+      <div class="rounded-2xl overflow-hidden border shadow-md t-surface" style="width:100%;height:420px;max-height:65vh;">
+        <div id="spot-map" style="width:100%;height:100%;"></div>
+      </div>
+      <p id="spot-map-missing" class="hidden mt-1.5 text-[11px] font-bold text-amber-600 leading-snug"></p>
+      <div id="spot-map-info" class="hidden mt-2 t-surface border-2 rounded-2xl p-3 shadow-sm" style="border-color: var(--primary);">
+        <div class="flex items-start gap-2">
+          <div class="min-w-0 flex-1">
+            <p id="spot-map-info-title" class="text-sm font-black t-ink truncate"></p>
+            <p id="spot-map-info-meta" class="text-[11px] font-bold t-muted mt-0.5"></p>
+          </div>
+          <button onclick="hideSpotMapInfo()" class="touch-pill w-9 h-9 rounded-xl t-soft border t-ink font-black text-xs flex-shrink-0" title="닫기">✕</button>
+        </div>
+        <button id="spot-map-info-navi" class="touch-pill w-full h-11 mt-2 rounded-xl t-primary font-extrabold text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-location-arrow text-[10px]"></i><span>내비 실행</span>
+        </button>
+      </div>
+    </div>
+
     <div id="spot-list" class="mt-2.5 space-y-2"></div>
     <p id="spot-empty" class="hidden text-center text-xs t-muted font-bold py-10">등록된 스팟 하차지가 없습니다.<br>위 추가 버튼으로 넣어주세요.</p>
 
-    <div class="mt-4 t-surface border rounded-2xl p-3 space-y-2">
+    <div id="spot-backup" class="mt-4 t-surface border rounded-2xl p-3 space-y-2">
       <h3 class="text-xs font-extrabold t-ink">스팟 목록 백업 · 복원</h3>
       <div class="grid grid-cols-2 gap-1.5">
         <button onclick="exportSpotList()" class="touch-pill h-10 rounded-xl t-secondary font-extrabold text-xs">JSON 내보내기</button>
@@ -3512,6 +3541,15 @@
     let spotModeOn = false;
     let spotStops = loadSpotStops();
     let spotEditIdx = -1;
+    // 스팟 지도 보기 상태 (메인 지도 kakaoMap과 분리된 전용 인스턴스)
+    let spotViewMode = 'list';
+    let spotHideDone = false;
+    let spotMap = null;
+    let spotMapOverlays = [];
+    let spotMapBounds = null;
+    let spotMapMissingCount = 0;
+    let spotSelectedIdx = -1;
+    let spotGeoFailed = new Set(); // 이번 실행에서 좌표를 못 찾은 질의(반복 조회 방지)
 
     function loadSpotStops() {
       try {
@@ -3524,13 +3562,29 @@
       return !!s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim() !== '';
     }
     function normalizeSpotStop(s) {
-      return {
+      const out = {
         name: String(s.name || '').trim(),
         address: String(s.address || '').trim(),
         phone: String(s.phone || '').trim(),
         boxes: Math.max(0, Math.floor(Number(s.boxes) || 0)),
         done: !!s.done
       };
+      // 좌표 캐시: 유효한 제주 좌표일 때만 보존 (기존 데이터에는 없어도 됨)
+      const lat = Number(s.lat), lng = Number(s.lng);
+      if (typeof isValidJejuCoord === 'function' ? isValidJejuCoord(lat, lng)
+          : (Number.isFinite(lat) && Number.isFinite(lng))) {
+        out.lat = parseFloat(lat.toFixed(6));
+        out.lng = parseFloat(lng.toFixed(6));
+        if (s.geoQuery) out.geoQuery = String(s.geoQuery);
+      }
+      return out;
+    }
+    function spotCoordOf(s) {
+      if (!s) return null;
+      const lat = Number(s.lat), lng = Number(s.lng);
+      const ok = typeof isValidJejuCoord === 'function' ? isValidJejuCoord(lat, lng)
+        : (Number.isFinite(lat) && Number.isFinite(lng));
+      return ok ? { lat, lng } : null;
     }
     function saveSpotStops() {
       try { localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spotStops)); } catch (e) {}
@@ -3563,6 +3617,7 @@
       if (spotModeOn) {
         document.getElementById('hdr-brand-title').innerText = '스팟';
         renderSpotList();
+        if (spotViewMode === 'map') setSpotView('map');
         showToast("스팟 배송 모드");
       } else {
         if (typeof switchMainTab === 'function') switchMainTab(activeMainTab || 'control');
@@ -3622,6 +3677,8 @@
           </div>
         </div>`;
       }).join('');
+      // 순서 변경·완료 토글 후 지도 번호/색도 따라가게 동기화
+      if (spotModeOn && spotViewMode === 'map') renderSpotMap();
     }
 
     function toggleSpotDone(i) {
@@ -3634,6 +3691,8 @@
       const j = i + dir;
       if (j < 0 || j >= spotStops.length) return;
       const tmp = spotStops[i]; spotStops[i] = spotStops[j]; spotStops[j] = tmp;
+      if (spotSelectedIdx === i) spotSelectedIdx = j;
+      else if (spotSelectedIdx === j) spotSelectedIdx = i;
       saveSpotStops();
       renderSpotList();
     }
@@ -3641,6 +3700,8 @@
       if (!spotStops[i]) return;
       if (!confirm(`'${spotStops[i].name}' 하차지를 삭제할까요?`)) return;
       spotStops.splice(i, 1);
+      if (spotSelectedIdx === i) spotSelectedIdx = -1;
+      else if (spotSelectedIdx > i) spotSelectedIdx -= 1;
       saveSpotStops();
       renderSpotList();
     }
@@ -3649,6 +3710,7 @@
       if (!n) { showToast("완료된 하차지가 없습니다."); return; }
       if (!confirm(`완료된 하차지 ${n}곳을 삭제할까요?`)) return;
       spotStops = spotStops.filter(s => !s.done);
+      spotSelectedIdx = -1;
       saveSpotStops();
       renderSpotList();
     }
@@ -3669,12 +3731,17 @@
     function saveSpotEdit() {
       const name = document.getElementById('spot-f-name').value.trim();
       if (!name) { showToast("하차지명을 입력해주세요."); return; }
+      const prevSpot = spotEditIdx >= 0 ? spotStops[spotEditIdx] : null;
       const data = normalizeSpotStop({
         name,
         address: document.getElementById('spot-f-address').value,
         phone: document.getElementById('spot-f-phone').value,
         boxes: document.getElementById('spot-f-boxes').value,
-        done: spotEditIdx >= 0 ? spotStops[spotEditIdx].done : false
+        done: prevSpot ? prevSpot.done : false,
+        // 주소가 그대로면 좌표 캐시 유지, 바뀌면 버리고 지도에서 다시 찾음
+        lat: prevSpot && prevSpot.address === String(document.getElementById('spot-f-address').value || '').trim() ? prevSpot.lat : undefined,
+        lng: prevSpot && prevSpot.address === String(document.getElementById('spot-f-address').value || '').trim() ? prevSpot.lng : undefined,
+        geoQuery: prevSpot ? prevSpot.geoQuery : undefined
       });
       if (spotEditIdx >= 0) spotStops[spotEditIdx] = data;
       else spotStops.push(data);
@@ -3688,9 +3755,14 @@
       if (!s) return;
       const query = s.address || s.name;
       initKakaoSdk();
-      let coords = null;
-      try { coords = await geocodeByKakao(query); } catch (e) {}
+      ensureSpotGeoServices();
+      let coords = spotCoordOf(s);
+      if (!coords) { try { coords = await geocodeByKakao(query); } catch (e) {} }
       if (!coords) { try { coords = await geocodeByKakaoKeyword(query); } catch (e) {} }
+      if (coords && !spotCoordOf(s)) {
+        s.lat = coords.lat; s.lng = coords.lng; s.geoQuery = query;
+        saveSpotStops();
+      }
       if (coords && window.Kakao && window.Kakao.isInitialized() && window.Kakao.Navi) {
         try {
           window.Kakao.Navi.start({ name: s.name || query, x: Number(coords.lng), y: Number(coords.lat), coordType: 'wgs84' });
@@ -3734,6 +3806,207 @@
         showToast(`스팟 하차지 ${parsed.length}곳을 가져왔습니다.`);
       };
       reader.readAsText(file);
+    }
+
+    // ===== 스팟 지도 보기 =====
+    function ensureSpotGeoServices() {
+      // 메인 initMap이 이미 만들었으면 재사용, 아니면 여기서 생성
+      try {
+        if (typeof kakao !== 'undefined' && kakao.maps && kakao.maps.services) {
+          if (!kakaoGeocoder && kakao.maps.services.Geocoder) kakaoGeocoder = new kakao.maps.services.Geocoder();
+          if (!kakaoPlaces && kakao.maps.services.Places) kakaoPlaces = new kakao.maps.services.Places();
+        }
+      } catch (e) {}
+    }
+
+    function setSpotView(mode) {
+      spotViewMode = mode === 'map' ? 'map' : 'list';
+      const isMap = spotViewMode === 'map';
+      const btnL = document.getElementById('spot-view-btn-list');
+      const btnM = document.getElementById('spot-view-btn-map');
+      if (btnL) btnL.className = 'touch-pill flex-1 h-9 rounded-xl text-xs ' + (isMap ? 'font-bold t-soft border t-muted' : 'font-black t-primary');
+      if (btnM) btnM.className = 'touch-pill flex-1 h-9 rounded-xl text-xs ' + (isMap ? 'font-black t-primary' : 'font-bold t-soft border t-muted');
+      const wrap = document.getElementById('spot-map-wrap');
+      if (wrap) wrap.classList.toggle('hidden', !isMap);
+      const list = document.getElementById('spot-list');
+      if (list) list.classList.toggle('hidden', isMap);
+      const empty = document.getElementById('spot-empty');
+      if (empty) empty.classList.toggle('hidden', isMap || spotStops.length > 0);
+      const backup = document.getElementById('spot-backup');
+      if (backup) backup.classList.toggle('hidden', isMap);
+      if (isMap) {
+        initSpotMap();
+        renderSpotMap();
+      }
+    }
+
+    function toggleSpotHideDone() {
+      spotHideDone = !spotHideDone;
+      const btn = document.getElementById('spot-hide-done-btn');
+      if (btn) {
+        btn.className = 'touch-pill h-9 px-3 rounded-xl text-[11px] font-extrabold ' +
+          (spotHideDone ? 't-primary' : 't-soft border t-muted');
+        btn.setAttribute('aria-pressed', spotHideDone ? 'true' : 'false');
+      }
+      if (spotHideDone && spotSelectedIdx >= 0 && spotStops[spotSelectedIdx] && spotStops[spotSelectedIdx].done) hideSpotMapInfo();
+      drawSpotPins();
+    }
+
+    function initSpotMap() {
+      const container = document.getElementById('spot-map');
+      if (!container) return;
+      if (typeof kakao === 'undefined' || !kakao.maps) {
+        container.innerHTML = '<div class="h-full w-full flex flex-col items-center justify-center p-4 text-center text-xs t-muted gap-1.5">'
+          + '<b class="t-ink">카카오맵을 불러오지 못했습니다.</b>'
+          + '<span>목록 보기에서는 그대로 쓸 수 있습니다.</span></div>';
+        return;
+      }
+      ensureSpotGeoServices();
+      if (!spotMap) {
+        spotMap = new kakao.maps.Map(container, {
+          center: new kakao.maps.LatLng(33.38, 126.55),
+          level: 8
+        });
+      }
+      setTimeout(() => { if (spotMap) spotMap.relayout(); }, 120);
+    }
+
+    async function ensureSpotCoords() {
+      ensureSpotGeoServices();
+      let changed = false;
+      for (const s of spotStops) {
+        if (spotCoordOf(s)) continue;
+        const query = (s.address || s.name || '').trim();
+        if (!query || spotGeoFailed.has(query)) continue;
+        let coords = null;
+        try { coords = await geocodeByKakao(query); } catch (e) {}
+        if (!coords && !/^(제주|서귀포)/.test(query)) {
+          try { coords = await geocodeByKakao('제주 ' + query); } catch (e) {}
+        }
+        if (!coords) {
+          try { coords = await geocodeByKakaoKeyword('제주 ' + (s.name || query)); } catch (e) {}
+        }
+        if (coords) {
+          s.lat = coords.lat; s.lng = coords.lng; s.geoQuery = query;
+          changed = true;
+        } else {
+          spotGeoFailed.add(query);
+        }
+      }
+      if (changed) saveSpotStops();
+      return changed;
+    }
+
+    async function renderSpotMap() {
+      if (spotViewMode !== 'map') return;
+      const status = document.getElementById('spot-map-status');
+      const needGeo = spotStops.some(s => !spotCoordOf(s) && !spotGeoFailed.has((s.address || s.name || '').trim()));
+      if (status) status.innerText = needGeo ? '좌표 확인 중…' : '';
+      drawSpotPins(); // 캐시된 좌표부터 먼저 표시
+      if (needGeo) {
+        await ensureSpotCoords();
+        if (spotViewMode !== 'map' || !spotModeOn) return;
+        if (status) status.innerText = '';
+        drawSpotPins();
+      }
+    }
+
+    function drawSpotPins() {
+      spotMapOverlays.forEach(ov => { try { ov.setMap(null); } catch (e) {} });
+      spotMapOverlays = [];
+      spotMapBounds = null;
+      spotMapMissingCount = 0;
+      const nextIdx = spotNextIndex();
+      const shown = [];
+      if (spotMap && typeof kakao !== 'undefined' && kakao.maps) {
+        const bounds = new kakao.maps.LatLngBounds();
+        spotStops.forEach((s, i) => {
+          if (spotHideDone && s.done) return;
+          const c = spotCoordOf(s);
+          if (!c) { spotMapMissingCount += 1; return; }
+          const pos = new kakao.maps.LatLng(c.lat, c.lng);
+          bounds.extend(pos);
+          shown.push(i);
+          const seq = i + 1;
+          const isNext = i === nextIdx;
+          const bg = s.done ? '#9CA3AF' : (isNext ? '#FFB800' : '#18181B');
+          const fg = s.done ? '#FFFFFF' : (isNext ? '#18181B' : '#FFD43B');
+          const label = s.done ? ('✓' + seq) : String(seq);
+          const pinEl = document.createElement('div');
+          pinEl.innerHTML = '<div style="background:' + bg + ';color:' + fg
+            + ';min-width:30px;height:30px;padding:0 6px;border-radius:9999px;border:2.5px solid #FFFFFF;'
+            + 'display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;'
+            + 'box-shadow:0 4px 10px rgba(0,0,0,0.3);cursor:pointer;">' + label + '</div>';
+          pinEl.title = seq + '번 ' + s.name + (s.done ? ' (완료)' : '');
+          pinEl.onclick = () => selectSpotPin(i);
+          const ov = new kakao.maps.CustomOverlay({
+            position: pos, content: pinEl, yAnchor: 0.5,
+            zIndex: s.done ? 2 : (isNext ? 6 : 4)
+          });
+          ov.setMap(spotMap);
+          spotMapOverlays.push(ov);
+        });
+        if (shown.length > 0) spotMapBounds = bounds;
+      } else {
+        spotMapMissingCount = spotStops.filter(s => !(spotHideDone && s.done) && !spotCoordOf(s)).length;
+      }
+      const missing = document.getElementById('spot-map-missing');
+      if (missing) {
+        missing.classList.toggle('hidden', spotMapMissingCount === 0);
+        if (spotMapMissingCount > 0) {
+          missing.innerText = '좌표를 찾지 못해 지도에서 제외한 하차지 ' + spotMapMissingCount + '곳 — 목록에서 확인해주세요.';
+        }
+      }
+      fitSpotMap();
+      if (spotSelectedIdx >= 0 && spotStops[spotSelectedIdx]
+          && !(spotHideDone && spotStops[spotSelectedIdx].done)) {
+        fillSpotMapInfo(spotSelectedIdx);
+      } else if (spotSelectedIdx >= 0) {
+        hideSpotMapInfo();
+      }
+      return { shown: shown.length, missing: spotMapMissingCount };
+    }
+
+    function fitSpotMap() {
+      if (!spotMap) return;
+      spotMap.relayout();
+      if (spotMapBounds && spotMapOverlays.length > 1) {
+        spotMap.setBounds(spotMapBounds, 36, 36, 36, 36);
+      } else if (spotMapOverlays.length === 1) {
+        const s = spotStops.find(x => spotCoordOf(x) && !(spotHideDone && x.done));
+        if (s) {
+          const c = spotCoordOf(s);
+          spotMap.setLevel(5);
+          spotMap.setCenter(new kakao.maps.LatLng(c.lat, c.lng));
+        }
+      }
+    }
+
+    function fillSpotMapInfo(i) {
+      const s = spotStops[i];
+      if (!s) return;
+      const title = document.getElementById('spot-map-info-title');
+      const meta = document.getElementById('spot-map-info-meta');
+      if (title) title.innerText = (i + 1) + '번 · ' + s.name;
+      if (meta) meta.innerText = s.boxes + '박스 · ' + (s.done ? '완료' : '미완료');
+      const navi = document.getElementById('spot-map-info-navi');
+      if (navi) navi.onclick = () => launchSpotNavi(i);
+    }
+
+    function selectSpotPin(i) {
+      if (!spotStops[i]) return;
+      spotSelectedIdx = i;
+      fillSpotMapInfo(i);
+      const info = document.getElementById('spot-map-info');
+      if (info) info.classList.remove('hidden');
+      const c = spotCoordOf(spotStops[i]);
+      if (spotMap && c) spotMap.panTo(new kakao.maps.LatLng(c.lat, c.lng));
+    }
+
+    function hideSpotMapInfo() {
+      spotSelectedIdx = -1;
+      const info = document.getElementById('spot-map-info');
+      if (info) info.classList.add('hidden');
     }
 
 </script>
