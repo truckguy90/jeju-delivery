@@ -68,6 +68,34 @@
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    body[data-theme="spot"] {
+      --bg: #0B0B0D;
+      --surface: #1C1C21;
+      --surface-soft: #26262E;
+      --surface-highlight: #2A2410;
+      --border: #34343E;
+      --border-strong: #FFB800;
+      --ink: #F5F5F4;
+      --ink-muted: #A8A8B3;
+      --primary: #FFB800;
+      --primary-ink: #18181B;
+      --secondary: #FACC15;
+      --secondary-ink: #18181B;
+      --accent-soft-bg: #2A2410;
+      --accent-soft-border: #92600A;
+      --accent-soft-ink: #FCD34D;
+      --ok-bg: #10B981;
+      --ok-ink: #FFFFFF;
+      --ok-soft-bg: #052E22;
+      --ok-soft-ink: #6EE7B7;
+      --ok-soft-border: #065F46;
+      --route-color: #FFB800;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body[data-theme="spot"] .bg-white { background: #26262E; }
+    body[data-theme="spot"] .text-rose-600 { color: #FB7185; }
+    body[data-theme="spot"] .border-rose-200 { border-color: #34343E; }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -443,23 +471,24 @@
   </div>
 
   <div id="view-spot" class="hidden flex-1 flex-col px-3 pt-2 pb-6">
-    <div class="sticky top-[104px] z-30 t-surface border-2 rounded-2xl px-3 py-2.5 shadow-sm flex items-center justify-between gap-2" style="border-color: var(--primary);">
-      <div class="min-w-0">
-        <span class="text-[10px] font-bold t-muted block">남은 하차지</span>
-        <span id="spot-remain-count" class="text-base font-black t-ink">0곳</span>
+    <div class="sticky top-[104px] z-30 t-surface border-2 rounded-2xl px-3 py-2.5 shadow-sm" style="border-color: var(--primary);">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold t-muted block">남은 하차지</span>
+          <span id="spot-remain-count" class="text-base font-black t-ink">0곳</span>
+        </div>
+        <div class="min-w-0 text-right">
+          <span class="text-[10px] font-bold t-muted block">남은 박스</span>
+          <span id="spot-remain-boxes" class="text-base font-black t-ink">0박스</span>
+        </div>
+        <button onclick="openSpotEdit(-1)" class="touch-pill h-11 px-3 rounded-xl t-primary font-extrabold text-xs flex items-center gap-1 shadow-xs flex-shrink-0">
+          <i class="fa-solid fa-plus text-[10px]"></i><span>하차지 추가</span>
+        </button>
       </div>
-      <div class="min-w-0 text-right">
-        <span class="text-[10px] font-bold t-muted block">남은 박스</span>
-        <span id="spot-remain-boxes" class="text-base font-black t-ink">0박스</span>
+      <div class="mt-2 flex gap-1.5" role="tablist" aria-label="스팟 보기 전환">
+        <button onclick="setSpotView('list')" id="spot-view-btn-list" class="touch-pill flex-1 h-10 rounded-xl text-xs font-black t-primary">목록 보기</button>
+        <button onclick="setSpotView('map')" id="spot-view-btn-map" class="touch-pill flex-1 h-10 rounded-xl text-xs font-bold t-soft border t-muted">지도 보기</button>
       </div>
-      <button onclick="openSpotEdit(-1)" class="touch-pill h-11 px-3 rounded-xl t-primary font-extrabold text-xs flex items-center gap-1 shadow-xs flex-shrink-0">
-        <i class="fa-solid fa-plus text-[10px]"></i><span>하차지 추가</span>
-      </button>
-    </div>
-
-    <div class="mt-2.5 flex gap-1.5" role="tablist" aria-label="스팟 보기 전환">
-      <button onclick="setSpotView('list')" id="spot-view-btn-list" class="touch-pill flex-1 h-9 rounded-xl text-xs font-black t-primary">목록</button>
-      <button onclick="setSpotView('map')" id="spot-view-btn-map" class="touch-pill flex-1 h-9 rounded-xl text-xs font-bold t-soft border t-muted">지도</button>
     </div>
 
     <div id="spot-map-wrap" class="hidden mt-2.5">
@@ -1277,6 +1306,19 @@
       switchAppMode(initialMode, true);
     });
 
+    // 이마트/교과서/스팟 중 선택된 하나만 강조
+    function refreshModeButtons() {
+      const spotOn = (typeof spotModeOn !== 'undefined' && spotModeOn);
+      const sel = "touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 t-primary shadow-xs";
+      const unsel = "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
+      const btnE = document.getElementById('mode-btn-emart');
+      const btnT = document.getElementById('mode-btn-textbook');
+      const btnS = document.getElementById('mode-btn-spot');
+      if (btnE) btnE.className = (!spotOn && appMode === 'emart') ? sel : unsel;
+      if (btnT) btnT.className = (!spotOn && appMode === 'textbook') ? sel : unsel;
+      if (btnS) btnS.className = spotOn ? sel : unsel;
+    }
+
     function switchAppMode(newMode, isInit = false, skipLoad = false) {
       if (typeof spotModeOn !== 'undefined' && spotModeOn) setSpotMode(false);
       appMode = newMode === 'textbook' ? 'textbook' : 'emart';
@@ -1294,15 +1336,7 @@
       document.getElementById('summary-col3-label').innerText = isTb ? '제약 · 호차' : '물량 · 층수';
       document.getElementById('summary-excel-btn').classList.toggle('hidden', !isTb);
 
-      const btnE = document.getElementById('mode-btn-emart');
-      const btnT = document.getElementById('mode-btn-textbook');
-      if (isTb) {
-        btnE.className = "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
-        btnT.className = "touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 t-primary shadow-xs";
-      } else {
-        btnE.className = "touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 t-primary shadow-xs";
-        btnT.className = "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
-      }
+      refreshModeButtons();
 
       if (!isTb && activeMainTab === 'directory') {
         switchMainTab('control');
@@ -3610,18 +3644,21 @@
         spotView.classList.toggle('hidden', !spotModeOn);
         spotView.classList.toggle('flex', spotModeOn);
       }
-      const btnS = document.getElementById('mode-btn-spot');
-      if (btnS) btnS.className = spotModeOn
-        ? "touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 t-primary shadow-xs"
-        : "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
+      // 스팟은 다크 테마, 나가면 원래 모드 테마로 복귀
+      document.body.setAttribute('data-theme', spotModeOn ? 'spot' : appMode);
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', spotModeOn ? '#0B0B0D' : (appMode === 'emart' ? '#FFFFFF' : '#EFE7DA'));
+      refreshModeButtons();
       if (spotModeOn) {
         document.getElementById('hdr-brand-title').innerText = '스팟';
+        document.getElementById('hdr-brand-icon').className = 'fa-solid fa-bolt';
         renderSpotList();
         if (spotViewMode === 'map') setSpotView('map');
         showToast("스팟 배송 모드");
       } else {
         if (typeof switchMainTab === 'function') switchMainTab(activeMainTab || 'control');
         document.getElementById('hdr-brand-title').innerText = appMode === 'textbook' ? '교과서' : '이마트';
+        document.getElementById('hdr-brand-icon').className = appMode === 'textbook' ? 'fa-solid fa-book-open' : 'fa-solid fa-cart-shopping';
       }
     }
 
@@ -3837,6 +3874,9 @@
       if (isMap) {
         initSpotMap();
         renderSpotMap();
+        // 숨김 해제 직후에는 컨테이너 크기가 0으로 잡힐 수 있어 프레임 뒤에 다시 맞춤
+        requestAnimationFrame(() => { if (spotMap) { spotMap.relayout(); fitSpotMap(); } });
+        setTimeout(() => { if (spotMap && spotViewMode === 'map') { spotMap.relayout(); fitSpotMap(); } }, 300);
       }
     }
 
@@ -3868,7 +3908,7 @@
           level: 8
         });
       }
-      setTimeout(() => { if (spotMap) spotMap.relayout(); }, 120);
+      setTimeout(() => { if (spotMap) { spotMap.relayout(); fitSpotMap(); } }, 120);
     }
 
     async function ensureSpotCoords() {
