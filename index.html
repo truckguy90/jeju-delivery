@@ -1300,10 +1300,13 @@
       startLiveClock();
       const urlMode = new URLSearchParams(window.location.search).get('mode');
       const savedMode = localStorage.getItem('et_unified_mode');
+      const lastMode = localStorage.getItem('et_last_mode_v1');
       const initialMode = (urlMode === 'textbook' || urlMode === 'emart')
         ? urlMode
         : (savedMode === 'textbook' ? 'textbook' : 'emart');
       switchAppMode(initialMode, true);
+      // 마지막으로 보던 모드 복원: 스팟이었으면 다크 테마·선택 표시까지 그대로
+      if (urlMode === 'spot' || (!urlMode && lastMode === 'spot')) setSpotMode(true, true);
     });
 
     // 이마트/교과서/스팟 중 선택된 하나만 강조
@@ -1323,6 +1326,7 @@
       if (typeof spotModeOn !== 'undefined' && spotModeOn) setSpotMode(false);
       appMode = newMode === 'textbook' ? 'textbook' : 'emart';
       localStorage.setItem('et_unified_mode', appMode);
+      try { localStorage.setItem('et_last_mode_v1', appMode); } catch (e) {}
       document.body.setAttribute('data-theme', appMode);
 
       const metaTheme = document.getElementById('meta-theme-color');
@@ -3629,8 +3633,9 @@
     }
     function spotNextIndex() { return spotStops.findIndex(s => !s.done); }
 
-    function setSpotMode(on) {
+    function setSpotMode(on, silent) {
       spotModeOn = !!on;
+      if (spotModeOn) { try { localStorage.setItem('et_last_mode_v1', 'spot'); } catch (e) {} }
       const hideIds = ['main-session-bar', 'main-stats-bar', 'main-toolbar', 'main-bottom-bar',
         'view-control', 'view-summary', 'view-history', 'view-directory'];
       hideIds.forEach(id => {
@@ -3654,7 +3659,7 @@
         document.getElementById('hdr-brand-icon').className = 'fa-solid fa-bolt';
         renderSpotList();
         if (spotViewMode === 'map') setSpotView('map');
-        showToast("스팟 배송 모드");
+        if (!silent) showToast("스팟 배송 모드");
       } else {
         if (typeof switchMainTab === 'function') switchMainTab(activeMainTab || 'control');
         document.getElementById('hdr-brand-title').innerText = appMode === 'textbook' ? '교과서' : '이마트';
@@ -3673,24 +3678,13 @@
       if (!list) return;
       if (empty) empty.classList.toggle('hidden', spotStops.length > 0);
       const nextIdx = spotNextIndex();
-      // 미완료 먼저(순서 유지), 완료는 접혀 아래로
-      const order = spotStops.map((s, i) => i).sort((a, b) =>
-        (spotStops[a].done === spotStops[b].done) ? a - b : (spotStops[a].done ? 1 : -1));
-      list.innerHTML = order.map(i => {
-        const s = spotStops[i];
-        if (s.done) {
-          return `<div class="t-soft border rounded-2xl px-3 py-2 flex items-center gap-2 opacity-70">
-            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md t-secondary flex-shrink-0">완료</span>
-            <span class="text-xs font-bold t-muted truncate flex-1 line-through">${esc(s.name)}</span>
-            <span class="text-[11px] t-muted flex-shrink-0">${s.boxes}박스</span>
-            <button onclick="toggleSpotDone(${i})" class="touch-pill h-9 px-2.5 rounded-lg t-surface border t-ink text-[11px] font-extrabold flex-shrink-0">되돌리기</button>
-          </div>`;
-        }
-        const isNext = i === nextIdx;
+      // RRB 기준: 완료해도 제자리에서 완료 표시만, 순서 유지(아래로 이동/접힘 없음)
+      list.innerHTML = spotStops.map((s, i) => {
+        const isNext = !s.done && i === nextIdx;
         const phoneBtn = s.phone
           ? `<a href="tel:${esc(s.phone)}" class="touch-pill h-11 px-3 rounded-xl t-surface border t-ink font-extrabold text-xs flex items-center gap-1"><i class="fa-solid fa-phone text-[10px]"></i>전화</a>`
           : `<span class="touch-pill h-11 px-3 rounded-xl t-soft border t-muted font-bold text-xs flex items-center gap-1 opacity-50"><i class="fa-solid fa-phone text-[10px]"></i>번호없음</span>`;
-        return `<div class="t-surface border${isNext ? '-2' : ''} rounded-2xl p-3 shadow-xs" ${isNext ? 'style="border-color: var(--primary);"' : ''}>
+        return `<div class="t-surface border${isNext ? '-2' : ''} rounded-2xl p-3 shadow-xs${s.done ? ' opacity-60' : ''}" ${isNext ? 'style="border-color: var(--primary);"' : ''}>
           <div class="flex items-start gap-2">
             <div class="flex flex-col gap-1 flex-shrink-0">
               <button onclick="moveSpot(${i},-1)" class="touch-pill w-11 h-11 rounded-xl t-soft border t-ink font-black text-sm" title="위로">▲</button>
@@ -3699,13 +3693,14 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${isNext ? '<span class="text-[10px] font-extrabold t-secondary px-1.5 py-0.5 rounded-md">다음</span>' : ''}
-                <span class="text-sm font-black t-ink truncate">${esc(s.name)}</span>
-                <span class="text-[11px] font-extrabold t-muted">${s.boxes}박스</span>
+                ${s.done ? '<span class="text-[10px] font-black px-1.5 py-0.5 rounded-md t-secondary flex-shrink-0">✓ 완료</span>' : ''}
+                <span class="text-sm font-black t-ink truncate${s.done ? ' line-through' : ''}">${esc(s.name)}</span>
+                <span class="text-[20px] leading-none font-black flex-shrink-0" style="color: var(--primary);">${s.boxes}박스</span>
               </div>
               <button onclick="launchSpotNavi(${i})" class="text-left text-xs t-muted font-semibold mt-1 leading-snug" title="카카오내비 실행">${esc(s.address || '주소 없음')} <span class="font-extrabold" style="color: var(--primary);">내비 ›</span></button>
               ${s.phone ? `<p class="text-[11px] t-muted mt-0.5">${esc(s.phone)}</p>` : ''}
               <div class="flex items-center gap-1.5 mt-2 flex-wrap">
-                <button onclick="toggleSpotDone(${i})" class="touch-pill h-11 px-4 rounded-xl t-secondary font-extrabold text-xs flex items-center gap-1"><i class="fa-solid fa-check text-[10px]"></i>완료</button>
+                <button onclick="toggleSpotDone(${i})" class="touch-pill h-11 px-4 rounded-xl ${s.done ? 't-surface border t-ink' : 't-secondary'} font-extrabold text-xs flex items-center gap-1"><i class="fa-solid fa-check text-[10px]"></i>${s.done ? '되돌리기' : '완료'}</button>
                 ${phoneBtn}
                 <button onclick="openSpotEdit(${i})" class="touch-pill h-11 px-3 rounded-xl t-soft border t-ink font-bold text-xs">수정</button>
                 <button onclick="deleteSpot(${i})" class="touch-pill h-11 px-3 rounded-xl t-surface border text-rose-600 font-bold text-xs">삭제</button>
