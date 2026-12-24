@@ -173,7 +173,7 @@
       </div>
     </div>
 
-    <div class="mt-2 grid grid-cols-2 gap-1.5 p-1 rounded-2xl t-soft border">
+    <div class="mt-2 grid grid-cols-3 gap-1.5 p-1 rounded-2xl t-soft border">
       <button onclick="switchAppMode('emart')" id="mode-btn-emart" class="touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
         <i class="fa-solid fa-cart-shopping text-[11px]"></i>
         <span>이마트 배송</span>
@@ -182,10 +182,14 @@
         <i class="fa-solid fa-book-open text-[11px]"></i>
         <span>교과서 · 학교</span>
       </button>
+      <button onclick="setSpotMode(true)" id="mode-btn-spot" class="touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted">
+        <i class="fa-solid fa-bolt text-[11px]"></i>
+        <span>스팟 배송</span>
+      </button>
     </div>
   </header>
 
-  <section class="px-3 pt-2.5 pb-1">
+  <section id="main-session-bar" class="px-3 pt-2.5 pb-1">
     <div class="relative flex items-center gap-1.5">
       <div class="relative flex-1 min-w-0">
         <select id="session-selector" onchange="onSessionChange(this.value)" class="w-full h-9 t-surface border-2 font-extrabold text-xs rounded-xl pl-3 pr-8 outline-none appearance-none truncate shadow-xs" style="border-color: var(--primary); color: var(--ink);"></select>
@@ -197,7 +201,7 @@
     </div>
   </section>
 
-  <section class="px-3 pt-1.5 pb-1.5 grid grid-cols-4 gap-1.5 text-center">
+  <section id="main-stats-bar" class="px-3 pt-1.5 pb-1.5 grid grid-cols-4 gap-1.5 text-center">
     <div class="t-surface py-2 px-1 rounded-2xl border shadow-xs">
       <span id="stat-count-label" class="t-muted block text-[10px] font-semibold">완료 / 총박스</span>
       <span id="stat-count" class="text-[13px] font-black text-emerald-700 mt-0.5 block">0 / 0</span>
@@ -216,7 +220,7 @@
     </div>
   </section>
 
-  <div class="px-3 py-1.5 flex justify-between items-center gap-1.5 overflow-x-auto">
+  <div id="main-toolbar" class="px-3 py-1.5 flex justify-between items-center gap-1.5 overflow-x-auto">
     <div class="flex items-center gap-1.5 flex-shrink-0">
       <button onclick="openReorderModal()" class="touch-pill px-3 h-7 rounded-full t-primary text-[11px] font-extrabold flex items-center gap-1 shadow-xs">
         <i class="fa-solid fa-arrow-up-short-wide text-[10px]"></i>순서편집
@@ -406,6 +410,18 @@
     </div>
 
     <div class="t-surface border rounded-2xl p-3 space-y-2 shadow-xs">
+      <div class="min-w-0">
+        <h3 class="text-xs font-black t-ink">학교 주소록 백업 · 복원</h3>
+        <p class="text-[10.5px] t-muted mt-0.5">배차 목록이 아닌 학교 주소록(전화번호 포함)만 따로 저장하고 되살립니다.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="exportSchoolDirectoryJson()" class="touch-pill h-9 rounded-xl t-secondary text-[11px] font-extrabold">주소록 백업</button>
+        <button onclick="document.getElementById('school-directory-file').click()" class="touch-pill h-9 rounded-xl t-soft border t-ink text-[11px] font-extrabold">주소록 가져오기</button>
+      </div>
+      <input type="file" id="school-directory-file" accept=".json,application/json" class="hidden" onchange="handleSchoolDirectoryImportFile(this)">
+    </div>
+
+    <div class="t-surface border rounded-2xl p-3 space-y-2 shadow-xs">
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 t-muted text-xs"></i>
         <input type="text" id="dir-search-input" oninput="renderDirectoryList()" placeholder="학교명, 주소, 전화번호, 특이사항(13시 등) 검색..." class="w-full h-9 t-soft border rounded-xl pl-8 pr-3 text-xs t-ink font-semibold outline-none">
@@ -426,7 +442,56 @@
     <div id="dir-list-container" class="space-y-2"></div>
   </div>
 
-  <div class="fixed bottom-0 left-0 right-0 z-[9000] t-surface border-t px-3 pt-2 safe-bottom-area shadow-[0_-8px_24px_rgba(0,0,0,0.09)]">
+  <div id="view-spot" class="hidden flex-1 flex-col px-3 pt-2 pb-6">
+    <div class="sticky top-[104px] z-30 t-surface border-2 rounded-2xl px-3 py-2.5 shadow-sm flex items-center justify-between gap-2" style="border-color: var(--primary);">
+      <div class="min-w-0">
+        <span class="text-[10px] font-bold t-muted block">남은 하차지</span>
+        <span id="spot-remain-count" class="text-base font-black t-ink">0곳</span>
+      </div>
+      <div class="min-w-0 text-right">
+        <span class="text-[10px] font-bold t-muted block">남은 박스</span>
+        <span id="spot-remain-boxes" class="text-base font-black t-ink">0박스</span>
+      </div>
+      <button onclick="openSpotEdit(-1)" class="touch-pill h-11 px-3 rounded-xl t-primary font-extrabold text-xs flex items-center gap-1 shadow-xs flex-shrink-0">
+        <i class="fa-solid fa-plus text-[10px]"></i><span>하차지 추가</span>
+      </button>
+    </div>
+
+    <div id="spot-list" class="mt-2.5 space-y-2"></div>
+    <p id="spot-empty" class="hidden text-center text-xs t-muted font-bold py-10">등록된 스팟 하차지가 없습니다.<br>위 추가 버튼으로 넣어주세요.</p>
+
+    <div class="mt-4 t-surface border rounded-2xl p-3 space-y-2">
+      <h3 class="text-xs font-extrabold t-ink">스팟 목록 백업 · 복원</h3>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="exportSpotList()" class="touch-pill h-10 rounded-xl t-secondary font-extrabold text-xs">JSON 내보내기</button>
+        <label class="touch-pill h-10 rounded-xl t-soft border t-ink font-extrabold text-xs flex items-center justify-center cursor-pointer">
+          JSON 가져오기
+          <input type="file" accept=".json,application/json" class="hidden" onchange="importSpotList(this)">
+        </label>
+      </div>
+      <button onclick="clearSpotDone()" class="touch-pill w-full h-9 rounded-xl t-surface border text-rose-600 font-bold text-[11px]">완료된 하차지 일괄 삭제</button>
+    </div>
+  </div>
+
+  <div id="spot-edit-modal" class="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-2.5">
+    <div class="t-surface border-2 w-full max-w-md rounded-2xl p-3.5 shadow-2xl" style="border-color: var(--border-strong);">
+      <h3 id="spot-edit-title" class="font-extrabold text-sm t-ink mb-2.5">스팟 하차지 추가</h3>
+      <div class="space-y-2">
+        <input id="spot-f-name" type="text" placeholder="하차지명" class="w-full h-11 t-soft border rounded-xl px-3 text-sm t-ink outline-none">
+        <input id="spot-f-address" type="text" placeholder="주소" class="w-full h-11 t-soft border rounded-xl px-3 text-sm t-ink outline-none">
+        <div class="grid grid-cols-2 gap-1.5">
+          <input id="spot-f-phone" type="tel" placeholder="전화번호" class="w-full h-11 t-soft border rounded-xl px-3 text-sm t-ink outline-none">
+          <input id="spot-f-boxes" type="number" min="0" placeholder="박스 수" class="w-full h-11 t-soft border rounded-xl px-3 text-sm t-ink outline-none">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 mt-3">
+        <button onclick="closeSpotEdit()" class="touch-pill h-11 rounded-xl t-soft border t-ink font-extrabold text-xs">취소</button>
+        <button onclick="saveSpotEdit()" class="touch-pill h-11 rounded-xl t-primary font-extrabold text-xs">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-bottom-bar" class="fixed bottom-0 left-0 right-0 z-[9000] t-surface border-t px-3 pt-2 safe-bottom-area shadow-[0_-8px_24px_rgba(0,0,0,0.09)]">
     <div id="next-stop-dock" class="mb-2 t-accent-soft border-2 rounded-2xl p-2 flex items-center justify-between gap-2" style="border-color: var(--primary);">
       <div class="min-w-0 flex-1 cursor-pointer" onclick="focusNextStopOnMap()">
         <div class="flex items-center gap-1.5">
@@ -744,68 +809,171 @@
     ];
 
     const RAW_SCHOOLS = [
-      [1,"제주교대부설초","제주시 일주동로 61","064-757-7813","064-757-7813","010-8664-9694","",33.5122,126.5515],
-      [1,"삼양초등학교","제주시 삼양동 1581","064-720-3300","064-720-3305","010-2692-2300","",33.5228,126.5855],
-      [1,"화북초등학교","제주시 진남로6길 17","064-757-0104","064-757-0106","010-9838-8975","",33.5194,126.5642],
-      [1,"제주동초등학교","제주시 신산로 25","064-752-1681","064-752-1683","010-9080-6072","",33.5056,126.5335],
-      [1,"일도초등학교","제주시 고마로 77","064-752-2594","064-752-2593","010-7212-3277","",33.5032,126.5384],
-      [1,"제주남초등학교","제주시 서사로 104","064-753-4871","064-753-4874","010-4767-4221","",33.5050,126.5180],
-      [1,"동광초등학교","제주시 금천길 20","064-750-6200","064-750-6205","010-2646-6014","최종 마감 학교",33.5085,126.5451],
-      [1,"인화초등학교","제주시 인다2길 18","064-720-9400","064-720-9406","010-5309-8472","",33.5089,126.5416],
-      [1,"남광초등학교","제주시 남광로 28","064-729-1500","064-729-1506","010-7529-0604","11:30 점심시간 회피",33.4939,126.5413],
-      [1,"백록초등학교","제주시 정존5길 62","064-740-6300","064-740-6305","","1호차 제주시 첫 배송",33.4862,126.4746],
-      [1,"오라초등학교","제주시 연사길 48","064-746-3251","064-746-3254","","",33.4883,126.5097],
-      [1,"도남초등학교","제주시 도남로8길 22","064-752-2481","064-752-2484","","",33.4925,126.5279],
-      [1,"광양초등학교","제주시 돈내길 5","064-752-2075","064-752-2078","","",33.5011,126.5293],
-      [1,"이도초등학교","제주시 구남동2길 58","064-729-0800","064-729-0805","","",33.4891,126.5375],
-      [1,"아라초등학교","제주시 중앙로 518","064-720-9200","064-720-9205","","제주시 마지막 하차",33.4735,126.5458],
-      [2,"도순초등학교","서귀포시 도순남로 83","064-738-4402","064-738-4405","010-3882-9602","",33.2505,126.4673],
-      [2,"강정초등학교","서귀포시 말질로 188","064-739-1065","064-739-1064","010-9487-1756","",33.2359,126.4772],
-      [2,"새서귀초등학교","서귀포시 신서귀로 51","064-738-1900","064-738-1904","010-9759-9988","",33.2545,126.5078],
-      [2,"서호초등학교","서귀포시 호근남로 40","064-739-0744","064-739-0746","010-9838-7153","13:00 이후 하차 필수",33.2526,126.5273],
-      [2,"서귀서초등학교","서귀포시 솜반천로 38","064-762-2391","064-762-2394","010-2696-2678","09:30 이후 하차",33.2515,126.5517],
-      [2,"서귀포초등학교","서귀포시 솔동산로11번길 17","064-733-0072","064-733-0075","010-8664-5737","",33.2453,126.5654],
-      [2,"서귀중앙초등학교","서귀포시 동문동로 54","064-733-1451","064-733-1454","010-9669-7006","13:00 이후 하차 필수",33.2527,126.5650],
-      [2,"동홍초등학교","서귀포시 동홍북로 17","064-733-2895","064-733-2894","010-9690-3498","",33.2592,126.5744],
-      [2,"서귀북초등학교","서귀포시 중산간동로 8032","064-762-3112","064-762-3114","010-9690-3498","",33.2665,126.5680],
-      [2,"효돈초등학교","서귀포시 효돈로 161","064-767-0046","064-767-0047","010-2692-2615","",33.2638,126.6111],
-      [2,"중문초등학교","서귀포시 천제연로 231","064-738-8025","064-738-8024","010-7388-8025","",33.2514,126.4217],
-      [3,"온평초등학교","서귀포시 성산읍 온평포구로 68","064-784-2974","064-784-2977","010-2694-8149","",33.3087,126.9038],
-      [3,"신산초등학교","서귀포시 성산읍 일주동로 5104","064-784-4860","064-784-4864","010-2691-3253","",33.3887,126.8778],
-      [3,"동남초등학교","서귀포시 성산읍 고성오조로 55","064-782-2015","064-782-2018","","성산 관내 첫 배송",33.4475,126.9137],
-      [3,"풍천초등학교","서귀포시 성산읍 풍천로 18","064-787-1055","064-787-1058","","",33.3643,126.8584],
-      [3,"표선초등학교","서귀포시 표선면 표선동서로 293","064-787-0015","064-787-0018","","",33.3261,126.8327],
-      [3,"한마음초등학교","서귀포시 표선면 한마음초등로 408","064-787-8501","064-787-8504","","",33.3421,126.7865],
-      [3,"토산초등학교","서귀포시 표선면 토산중앙로 68-9","064-787-3025","064-787-3028","","",33.3117,126.7794],
-      [3,"흥산초등학교","서귀포시 남원읍 신흥앞동산로 55","064-764-2015","064-764-2018","","",33.3134,126.7571],
-      [3,"남원초등학교","서귀포시 남원읍 태위로 647","064-764-0015","064-764-0018","","",33.2796,126.7176],
-      [3,"위미초등학교","서귀포시 남원읍 태위로 57","064-764-1015","064-764-1018","","",33.2721,126.6625],
-      [3,"하례초등학교","서귀포시 남원읍 일주동로 8002","064-767-1015","064-767-1018","","",33.2842,126.6334],
-      [3,"시흥초등학교","서귀포시 성산읍 시흥상동로 35","064-784-8501","064-784-8504","010-9838-3486","",33.4755,126.8975],
-      [3,"종달초등학교","제주시 구좌읍 종달로5길 23","064-782-3501","064-782-3504","010-9838-2782","",33.4955,126.8980],
-      [3,"세화초등학교","제주시 구좌읍 구좌로 64","064-783-8025","064-783-8028","010-2692-9720","",33.5245,126.8575],
-      [3,"평대초등학교","제주시 구좌읍 비자림로 2595","064-783-1763","064-783-1765","010-7799-5282","",33.5315,126.8350],
-      [3,"한동초등학교","제주시 구좌읍 한동로 65","064-783-5003","064-783-5005","010-9838-9279","",33.5415,126.8150],
-      [3,"송당초등학교","제주시 구좌읍 중산간동로 2248","064-782-5107","064-782-5109","010-2690-4882","",33.4695,126.7740],
-      [3,"구좌중앙초등학교","제주시 구좌읍 김녕로 222","064-783-2009","064-783-2011","010-2691-8848","",33.5515,126.7785],
-      [3,"김녕초등학교","제주시 구좌읍 김녕로14길 15","064-783-4001","064-783-4005","010-2696-2615","",33.5565,126.7485],
-      [4,"창천초등학교","서귀포시 안덕면 창천중앙로 12","064-794-2070","064-794-2074","010-2692-7484","",33.2636,126.3768],
-      [4,"안덕초등학교","서귀포시 안덕면 화순로56번길 32","064-794-2080","064-794-2084","010-9838-3841","",33.2458,126.3353],
-      [4,"서광초등학교","서귀포시 안덕면 중산간서로 1842","064-794-3701","064-794-3704","010-9838-8975","",33.3039,126.3262],
-      [4,"덕수초등학교","서귀포시 안덕면 덕수서로 10","064-794-2060","064-794-2064","010-2690-2495","",33.2612,126.3129],
-      [4,"사계초등학교","서귀포시 안덕면 산방로 346","064-794-2101","064-794-2104","010-2690-2815","",33.2392,126.3051],
-      [4,"보성초등학교","서귀포시 대정읍 추사로55번길 6-1","064-794-2090","064-794-2094","010-2690-3841","",33.2424,126.2691],
-      [4,"대정초등학교","서귀포시 대정읍 상모대서로 15","064-794-2030","064-794-2034","010-9838-8975","",33.2205,126.2518],
-      [4,"대정서초등학교","서귀포시 대정읍 동일하모로 43","064-794-2040","064-794-2044","010-2691-3841","",33.2317,126.2361],
-      [4,"무릉초등학교","서귀포시 대정읍 서삼중로 106","064-792-2050","064-792-2054","010-9838-3486","",33.2725,126.2163],
-      [4,"신창초등학교","제주시 한경면 신창7길 21","064-772-2030","064-772-2034","010-2690-2615","",33.3418,126.1782],
-      [4,"한경초등학교","제주시 한경면 두신로 96","064-772-2050","064-772-2054","010-2691-2815","",33.3475,126.1975],
-      [4,"고산초등학교","제주시 한경면 고산로 32","064-772-2040","064-772-2044","010-9838-3841","",33.2995,126.1835]
+      [1,"제주교대부설초","제주시 일주동로 61","","","","",33.5122,126.5515],
+      [1,"삼양초등학교","제주시 삼양동 1581","","","","",33.5228,126.5855],
+      [1,"화북초등학교","제주시 진남로6길 17","","","","",33.5194,126.5642],
+      [1,"제주동초등학교","제주시 신산로 25","","","","",33.5056,126.5335],
+      [1,"일도초등학교","제주시 고마로 77","","","","",33.5032,126.5384],
+      [1,"제주남초등학교","제주시 서사로 104","","","","",33.5050,126.5180],
+      [1,"동광초등학교","제주시 금천길 20","","","","최종 마감 학교",33.5085,126.5451],
+      [1,"인화초등학교","제주시 인다2길 18","","","","",33.5089,126.5416],
+      [1,"남광초등학교","제주시 남광로 28","","","","11:30 점심시간 회피",33.4939,126.5413],
+      [1,"백록초등학교","제주시 정존5길 62","","","","1호차 제주시 첫 배송",33.4862,126.4746],
+      [1,"오라초등학교","제주시 연사길 48","","","","",33.4883,126.5097],
+      [1,"도남초등학교","제주시 도남로8길 22","","","","",33.4925,126.5279],
+      [1,"광양초등학교","제주시 돈내길 5","","","","",33.5011,126.5293],
+      [1,"이도초등학교","제주시 구남동2길 58","","","","",33.4891,126.5375],
+      [1,"아라초등학교","제주시 중앙로 518","","","","제주시 마지막 하차",33.4735,126.5458],
+      [2,"도순초등학교","서귀포시 도순남로 83","","","","",33.2505,126.4673],
+      [2,"강정초등학교","서귀포시 말질로 188","","","","",33.2359,126.4772],
+      [2,"새서귀초등학교","서귀포시 신서귀로 51","","","","",33.2545,126.5078],
+      [2,"서호초등학교","서귀포시 호근남로 40","","","","13:00 이후 하차 필수",33.2526,126.5273],
+      [2,"서귀서초등학교","서귀포시 솜반천로 38","","","","09:30 이후 하차",33.2515,126.5517],
+      [2,"서귀포초등학교","서귀포시 솔동산로11번길 17","","","","",33.2453,126.5654],
+      [2,"서귀중앙초등학교","서귀포시 동문동로 54","","","","13:00 이후 하차 필수",33.2527,126.5650],
+      [2,"동홍초등학교","서귀포시 동홍북로 17","","","","",33.2592,126.5744],
+      [2,"서귀북초등학교","서귀포시 중산간동로 8032","","","","",33.2665,126.5680],
+      [2,"효돈초등학교","서귀포시 효돈로 161","","","","",33.2638,126.6111],
+      [2,"중문초등학교","서귀포시 천제연로 231","","","","",33.2514,126.4217],
+      [3,"온평초등학교","서귀포시 성산읍 온평포구로 68","","","","",33.3087,126.9038],
+      [3,"신산초등학교","서귀포시 성산읍 일주동로 5104","","","","",33.3887,126.8778],
+      [3,"동남초등학교","서귀포시 성산읍 고성오조로 55","","","","성산 관내 첫 배송",33.4475,126.9137],
+      [3,"풍천초등학교","서귀포시 성산읍 풍천로 18","","","","",33.3643,126.8584],
+      [3,"표선초등학교","서귀포시 표선면 표선동서로 293","","","","",33.3261,126.8327],
+      [3,"한마음초등학교","서귀포시 표선면 한마음초등로 408","","","","",33.3421,126.7865],
+      [3,"토산초등학교","서귀포시 표선면 토산중앙로 68-9","","","","",33.3117,126.7794],
+      [3,"흥산초등학교","서귀포시 남원읍 신흥앞동산로 55","","","","",33.3134,126.7571],
+      [3,"남원초등학교","서귀포시 남원읍 태위로 647","","","","",33.2796,126.7176],
+      [3,"위미초등학교","서귀포시 남원읍 태위로 57","","","","",33.2721,126.6625],
+      [3,"하례초등학교","서귀포시 남원읍 일주동로 8002","","","","",33.2842,126.6334],
+      [3,"시흥초등학교","서귀포시 성산읍 시흥상동로 35","","","","",33.4755,126.8975],
+      [3,"종달초등학교","제주시 구좌읍 종달로5길 23","","","","",33.4955,126.8980],
+      [3,"세화초등학교","제주시 구좌읍 구좌로 64","","","","",33.5245,126.8575],
+      [3,"평대초등학교","제주시 구좌읍 비자림로 2595","","","","",33.5315,126.8350],
+      [3,"한동초등학교","제주시 구좌읍 한동로 65","","","","",33.5415,126.8150],
+      [3,"송당초등학교","제주시 구좌읍 중산간동로 2248","","","","",33.4695,126.7740],
+      [3,"구좌중앙초등학교","제주시 구좌읍 김녕로 222","","","","",33.5515,126.7785],
+      [3,"김녕초등학교","제주시 구좌읍 김녕로14길 15","","","","",33.5565,126.7485],
+      [4,"창천초등학교","서귀포시 안덕면 창천중앙로 12","","","","",33.2636,126.3768],
+      [4,"안덕초등학교","서귀포시 안덕면 화순로56번길 32","","","","",33.2458,126.3353],
+      [4,"서광초등학교","서귀포시 안덕면 중산간서로 1842","","","","",33.3039,126.3262],
+      [4,"덕수초등학교","서귀포시 안덕면 덕수서로 10","","","","",33.2612,126.3129],
+      [4,"사계초등학교","서귀포시 안덕면 산방로 346","","","","",33.2392,126.3051],
+      [4,"보성초등학교","서귀포시 대정읍 추사로55번길 6-1","","","","",33.2424,126.2691],
+      [4,"대정초등학교","서귀포시 대정읍 상모대서로 15","","","","",33.2205,126.2518],
+      [4,"대정서초등학교","서귀포시 대정읍 동일하모로 43","","","","",33.2317,126.2361],
+      [4,"무릉초등학교","서귀포시 대정읍 서삼중로 106","","","","",33.2725,126.2163],
+      [4,"신창초등학교","제주시 한경면 신창7길 21","","","","",33.3418,126.1782],
+      [4,"한경초등학교","제주시 한경면 두신로 96","","","","",33.3475,126.1975],
+      [4,"고산초등학교","제주시 한경면 고산로 32","","","","",33.2995,126.1835]
     ];
 
-    const ALL_SCHOOLS_DIRECTORY = RAW_SCHOOLS.map(r => ({
+    const SCHOOL_DIRECTORY_STORAGE_KEY = 'et_school_directory_v1';
+    const SEED_SCHOOLS_DIRECTORY = RAW_SCHOOLS.map(r => ({
       car: r[0], name: r[1], address: r[2], phone: r[3], adminPhone: r[4], managerPhone: r[5], note: r[6], lat: r[7], lng: r[8]
     }));
+
+    function normalizeSchoolDirectoryEntry(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 60) : '';
+      const address = typeof raw.address === 'string' ? raw.address.trim().slice(0, 120) : '';
+      if (!name || !address) return null;
+      const carNum = Number(raw.car);
+      const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+      const num = v => (typeof v === 'number' && Number.isFinite(v)) ? v : null;
+      return {
+        car: Number.isFinite(carNum) ? carNum : 0,
+        name,
+        address,
+        phone: str(raw.phone, 20),
+        adminPhone: str(raw.adminPhone, 20),
+        managerPhone: str(raw.managerPhone, 20),
+        note: str(raw.note, 120),
+        lat: num(raw.lat),
+        lng: num(raw.lng)
+      };
+    }
+
+    function parseSchoolDirectoryPayload(payload) {
+      const rows = Array.isArray(payload)
+        ? payload
+        : (payload && payload.type === 'et_school_directory' && Array.isArray(payload.schools) ? payload.schools : null);
+      if (!rows || rows.length === 0 || rows.length > 500) return null;
+      const normalized = rows.map(normalizeSchoolDirectoryEntry);
+      if (normalized.some(entry => !entry)) return null;
+      return normalized;
+    }
+
+    function enrichDirectoryPhonesFromSavedStops(directory) {
+      // 시드 전화번호를 비운 뒤에도, 기존 기기에 저장된 세션 배송지 기록에 남은
+      // 학교 전화번호는 주소록 표시에 이어서 사용한다(기존 저장 데이터는 읽기만 함).
+      try {
+        const byName = new Map(directory.map(s => [s.name.replace(/\s+/g, ''), s]));
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || (!key.startsWith('textbook_v2_') && !key.startsWith('emart_v2_'))) continue;
+          let parsed = null;
+          try { parsed = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { continue; }
+          const stopsArr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.stops) ? parsed.stops : []);
+          stopsArr.forEach(stop => {
+            if (!stop || typeof stop.name !== 'string') return;
+            const entry = byName.get(stop.name.replace(/\s+/g, ''));
+            if (!entry) return;
+            if (!entry.phone && typeof stop.phone === 'string') entry.phone = stop.phone;
+            if (!entry.adminPhone && typeof stop.adminPhone === 'string') entry.adminPhone = stop.adminPhone;
+            if (!entry.managerPhone && typeof stop.managerPhone === 'string') entry.managerPhone = stop.managerPhone;
+          });
+        }
+      } catch (e) { /* 주소록 보강 실패 시 시드 주소록 그대로 사용 */ }
+      return directory;
+    }
+
+    function loadSchoolDirectory() {
+      try {
+        const saved = localStorage.getItem(SCHOOL_DIRECTORY_STORAGE_KEY);
+        if (saved) {
+          const parsed = parseSchoolDirectoryPayload(JSON.parse(saved));
+          if (parsed) return parsed;
+        }
+      } catch (e) { /* 저장 주소록이 깨졌으면 시드 주소록 사용 */ }
+      return enrichDirectoryPhonesFromSavedStops(SEED_SCHOOLS_DIRECTORY.map(s => ({ ...s })));
+    }
+
+    let ALL_SCHOOLS_DIRECTORY = loadSchoolDirectory();
+
+    function exportSchoolDirectoryJson() {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      const payload = { type: 'et_school_directory', version: 1, exportedAt: d.toISOString(), schools: ALL_SCHOOLS_DIRECTORY };
+      triggerBlobDownload(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `학교주소록_${stamp}.json`);
+      showToast("학교 주소록 백업 파일 저장 완료");
+    }
+
+    function handleSchoolDirectoryImportFile(input) {
+      const file = input && input.files && input.files[0];
+      if (input) input.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        let parsed = null;
+        try { parsed = parseSchoolDirectoryPayload(JSON.parse(String(reader.result || ''))); } catch (e) { parsed = null; }
+        if (!parsed) {
+          showToast("주소록 파일 형식이 맞지 않습니다. 학교 주소록 백업 JSON을 선택해 주세요.");
+          return;
+        }
+        try {
+          localStorage.setItem(SCHOOL_DIRECTORY_STORAGE_KEY, JSON.stringify({ type: 'et_school_directory', version: 1, schools: parsed }));
+        } catch (e) {
+          showToast("주소록 저장에 실패했습니다. 기기 저장 공간을 확인해 주세요.");
+          return;
+        }
+        ALL_SCHOOLS_DIRECTORY = parsed;
+        if (typeof renderDirectoryList === 'function') renderDirectoryList();
+        showToast(`학교 주소록 ${parsed.length}개교 가져오기 완료`);
+      };
+      reader.onerror = () => showToast("주소록 파일을 읽지 못했습니다.");
+      reader.readAsText(file);
+    }
 
     function findSchoolInDirectory(rawName) {
       const q = String(rawName || '').replace(/\s+/g, '').replace(/등학교$/, '');
@@ -845,11 +1013,11 @@
         name: "22일 통합 (오전 대정·애월 ➔ 오후 신시가지·토평)",
         defaultStartTime: "09:20", defaultUnloadMin: 12, depot: HUBS.emart, returnHub: HUBS.emart,
         stops: [
-          { id:"22_1", sectionTag:"오전", name:"조현재", address:"서귀포시 대정읍 글로벌에듀로362번길 17", floorInfo:"오전 1순위", goods:"CJ 스팸복합 100호 (25)", quantity:25, phone:"010-7374-3457", riskTag:"오전1순위", notes:"원장 기재 오전 1순위 (구주소: 보성리 2468)", lat:33.2845, lng:126.2765, customUnload:8, completed:false, completedAt:null },
-          { id:"22_2", sectionTag:"오전", name:"동흥레미콘", address:"제주시 애월읍 장소로 413", floorInfo:"동흥레미콘", goods:"사과&배 혼합SET(44), 동원 튜나리챔 30호(24)", quantity:68, phone:"010-2234-7227", riskTag:"대량68박스", notes:"평화로 북상 후 장소로 진입, 레미콘 마당 하차", lat:33.4285, lng:126.3685, customUnload:15, completed:false, completedAt:null },
-          { id:"22_3", sectionTag:"오후", name:"유승한내들", address:"서귀포시 대청로 34", floorInfo:"관리사무소", goods:"대상 청정원 종합 2호 (16)", quantity:16, phone:"010-3238-3235", riskTag:null, notes:"평화로 남하 고속 이동, 신시가지 관리사무소", lat:33.2535, lng:126.5075, customUnload:7, completed:false, completedAt:null },
-          { id:"22_4", sectionTag:"오후", name:"홍규식", address:"서귀포시 일주동로 8914", floorInfo:"현대자동차 서귀포지점", goods:"당도선별사과 (12)", quantity:12, phone:"010-8707-8276", riskTag:"과일파손주의", notes:"일주동로변 현대자동차 서귀포지점 앞 인계", lat:33.2505, lng:126.5410, customUnload:6, completed:false, completedAt:null },
-          { id:"22_5", sectionTag:"오후", name:"피오엘", address:"서귀포시 토평공단로 155번길 45", floorInfo:"피오엘", goods:"동원 스페셜 10호 (65)", quantity:65, phone:"010-6523-3425", riskTag:"최종마감지", notes:"오늘 전체 배송 186박스 완판 마감", lat:33.2825, lng:126.6015, customUnload:13, completed:false, completedAt:null }
+          { id:"22_1", sectionTag:"오전", name:"조현재", address:"서귀포시 대정읍 글로벌에듀로362번길 17", floorInfo:"오전 1순위", goods:"CJ 스팸복합 100호 (25)", quantity:25, phone:"", riskTag:"오전1순위", notes:"원장 기재 오전 1순위 (구주소: 보성리 2468)", lat:33.2845, lng:126.2765, customUnload:8, completed:false, completedAt:null },
+          { id:"22_2", sectionTag:"오전", name:"동흥레미콘", address:"제주시 애월읍 장소로 413", floorInfo:"동흥레미콘", goods:"사과&배 혼합SET(44), 동원 튜나리챔 30호(24)", quantity:68, phone:"", riskTag:"대량68박스", notes:"평화로 북상 후 장소로 진입, 레미콘 마당 하차", lat:33.4285, lng:126.3685, customUnload:15, completed:false, completedAt:null },
+          { id:"22_3", sectionTag:"오후", name:"유승한내들", address:"서귀포시 대청로 34", floorInfo:"관리사무소", goods:"대상 청정원 종합 2호 (16)", quantity:16, phone:"", riskTag:null, notes:"평화로 남하 고속 이동, 신시가지 관리사무소", lat:33.2535, lng:126.5075, customUnload:7, completed:false, completedAt:null },
+          { id:"22_4", sectionTag:"오후", name:"홍규식", address:"서귀포시 일주동로 8914", floorInfo:"현대자동차 서귀포지점", goods:"당도선별사과 (12)", quantity:12, phone:"", riskTag:"과일파손주의", notes:"일주동로변 현대자동차 서귀포지점 앞 인계", lat:33.2505, lng:126.5410, customUnload:6, completed:false, completedAt:null },
+          { id:"22_5", sectionTag:"오후", name:"피오엘", address:"서귀포시 토평공단로 155번길 45", floorInfo:"피오엘", goods:"동원 스페셜 10호 (65)", quantity:65, phone:"", riskTag:"최종마감지", notes:"오늘 전체 배송 186박스 완판 마감", lat:33.2825, lng:126.6015, customUnload:13, completed:false, completedAt:null }
         ]
       },
       "today_am": { group:"⭐ 오늘 · 신규 회차", name:"신규 오전 회차 (이마트 출발·종료)", defaultStartTime:"09:00", defaultUnloadMin:10, depot:HUBS.emart, returnHub:HUBS.emart, stops:[] },
@@ -858,22 +1026,22 @@
       "21_pm": {
         group:"📦 지난 운행 보관함", name:"21일 오후 (시내 중심 · 토평공단 완판)", defaultStartTime:"14:01", defaultUnloadMin:10, depot:HUBS.emart, returnHub:HUBS.emart,
         stops: [
-          { id:"21pm_4", sectionTag:"오후", name:"넥스트에너지", address:"서귀포시 중산간동로 7852", floorInfo:"넥스트에너지", goods:"생활의품격 E호(56), 배 VIP(11)", quantity:67, phone:"010-9381-6943", riskTag:"대량67박스", notes:"중산간동로변 사업장 마당 하차", lat:33.2685, lng:126.5820, customUnload:12, completed:false, completedAt:null },
-          { id:"21pm_1", sectionTag:"오후", name:"김채경", address:"서귀포시 중앙로 182번길 49", floorInfo:"보훈회관 1층", goods:"동원참치 M10호 (50)", quantity:50, phone:"010-4524-7088", riskTag:null, notes:"보훈회관 1층 사무실 하차", lat:33.2625, lng:126.5620, customUnload:10, completed:false, completedAt:null },
-          { id:"21pm_2", sectionTag:"오후", name:"송영숙", address:"서귀포시 중정로 61번길 10", floorInfo:"백마", goods:"홍삼진8, 흑삼진액8, 비비고김9 (25)", quantity:25, phone:"010-6215-2733", riskTag:null, notes:"구시가지 골목 매장 앞 정차 하차", lat:33.2505, lng:126.5640, customUnload:7, completed:false, completedAt:null },
-          { id:"21pm_3", sectionTag:"오후", name:"최영란", address:"서귀포시 명동로 46", floorInfo:"퍼스트70호텔 지하 2층", goods:"동원스페셜 10호 (80)", quantity:80, phone:"010-2185-8615", riskTag:"지하2층램프", notes:"주차장 램프 진입 지하 2층 하차", lat:33.2485, lng:126.5665, customUnload:15, completed:false, completedAt:null },
-          { id:"21pm_5", sectionTag:"오후", name:"기아오토큐 신안자동차", address:"서귀포시 토평공단로 115번길 12", floorInfo:"기아오토큐", goods:"양반김 30호 (20)", quantity:20, phone:"010-8660-0707", riskTag:null, notes:"토평공단 정비센터 앞 하차", lat:33.2795, lng:126.5990, customUnload:6, completed:false, completedAt:null },
-          { id:"21pm_6", sectionTag:"오후", name:"남용통상", address:"서귀포시 토평동 3275-5", floorInfo:"남용통상", goods:"동원 프리미엄 HJ호 (39)", quantity:39, phone:"010-3691-9611", riskTag:"최종마감지", notes:"전체 배송 완판 마감", lat:33.2725, lng:126.6020, customUnload:9, completed:false, completedAt:null }
+          { id:"21pm_4", sectionTag:"오후", name:"넥스트에너지", address:"서귀포시 중산간동로 7852", floorInfo:"넥스트에너지", goods:"생활의품격 E호(56), 배 VIP(11)", quantity:67, phone:"", riskTag:"대량67박스", notes:"중산간동로변 사업장 마당 하차", lat:33.2685, lng:126.5820, customUnload:12, completed:false, completedAt:null },
+          { id:"21pm_1", sectionTag:"오후", name:"김채경", address:"서귀포시 중앙로 182번길 49", floorInfo:"보훈회관 1층", goods:"동원참치 M10호 (50)", quantity:50, phone:"", riskTag:null, notes:"보훈회관 1층 사무실 하차", lat:33.2625, lng:126.5620, customUnload:10, completed:false, completedAt:null },
+          { id:"21pm_2", sectionTag:"오후", name:"송영숙", address:"서귀포시 중정로 61번길 10", floorInfo:"백마", goods:"홍삼진8, 흑삼진액8, 비비고김9 (25)", quantity:25, phone:"", riskTag:null, notes:"구시가지 골목 매장 앞 정차 하차", lat:33.2505, lng:126.5640, customUnload:7, completed:false, completedAt:null },
+          { id:"21pm_3", sectionTag:"오후", name:"최영란", address:"서귀포시 명동로 46", floorInfo:"퍼스트70호텔 지하 2층", goods:"동원스페셜 10호 (80)", quantity:80, phone:"", riskTag:"지하2층램프", notes:"주차장 램프 진입 지하 2층 하차", lat:33.2485, lng:126.5665, customUnload:15, completed:false, completedAt:null },
+          { id:"21pm_5", sectionTag:"오후", name:"기아오토큐 신안자동차", address:"서귀포시 토평공단로 115번길 12", floorInfo:"기아오토큐", goods:"양반김 30호 (20)", quantity:20, phone:"", riskTag:null, notes:"토평공단 정비센터 앞 하차", lat:33.2795, lng:126.5990, customUnload:6, completed:false, completedAt:null },
+          { id:"21pm_6", sectionTag:"오후", name:"남용통상", address:"서귀포시 토평동 3275-5", floorInfo:"남용통상", goods:"동원 프리미엄 HJ호 (39)", quantity:39, phone:"", riskTag:"최종마감지", notes:"전체 배송 완판 마감", lat:33.2725, lng:126.6020, customUnload:9, completed:false, completedAt:null }
         ]
       },
       "21_am": {
         group:"📦 지난 운행 보관함", name:"21일 오전 (대정·안덕·산록남로·서홍)", defaultStartTime:"09:18", defaultUnloadMin:10, depot:HUBS.emart, returnHub:HUBS.emart,
         stops: [
-          { id:"21am_1", sectionTag:"오전", name:"이산종합건설 강용훈", address:"서귀포시 대정읍 동일하모로 88", floorInfo:"2층 사무실", goods:"고소한견과 4종 (7)", quantity:7, phone:"010-2723-2615", riskTag:null, notes:"2층 사무실 7분 하차", lat:33.2268, lng:126.2405, customUnload:7, completed:false, completedAt:null },
-          { id:"21am_2", sectionTag:"오전", name:"신화모터스", address:"서귀포시 안덕면 한창로 157", floorInfo:"", goods:"CJ 스팸복합 풍성한 S호 (20)", quantity:20, phone:"010-8927-3841", riskTag:"오르막등판", notes:"마당 쾌속 인계", lat:33.3005, lng:126.3355, customUnload:4, completed:false, completedAt:null },
-          { id:"21am_3", sectionTag:"오전", name:"대한실업", address:"서귀포시 산록남로 1241번길 145", floorInfo:"매립장내 사무실", goods:"새벽바다김세트2호 (40)", quantity:40, phone:"010-9463-0615", riskTag:"산간서행", notes:"색달매립장 안길 하차", lat:33.3105, lng:126.4020, customUnload:13, completed:false, completedAt:null },
-          { id:"21am_4", sectionTag:"오전", name:"정길임", address:"서귀포시 신서로 38", floorInfo:"7통마을회관", goods:"사과 15, 배 1 (16)", quantity:16, phone:"010-4194-4882", riskTag:"과일파손주의", notes:"대청공원 7통마을회관 하차", lat:33.2505, lng:126.5020, customUnload:7, completed:false, completedAt:null },
-          { id:"21am_5", sectionTag:"오전", name:"안서진", address:"서귀포시 서홍로 69번길 109", floorInfo:"평화에너지", goods:"엘지 K자개 올케어 세트 (100)", quantity:100, phone:"010-4034-9279", riskTag:"대량100박스", notes:"오전 최대 대량처, 하차 후 이마트 복귀", lat:33.2605, lng:126.5461, customUnload:15, completed:false, completedAt:null }
+          { id:"21am_1", sectionTag:"오전", name:"이산종합건설 강용훈", address:"서귀포시 대정읍 동일하모로 88", floorInfo:"2층 사무실", goods:"고소한견과 4종 (7)", quantity:7, phone:"", riskTag:null, notes:"2층 사무실 7분 하차", lat:33.2268, lng:126.2405, customUnload:7, completed:false, completedAt:null },
+          { id:"21am_2", sectionTag:"오전", name:"신화모터스", address:"서귀포시 안덕면 한창로 157", floorInfo:"", goods:"CJ 스팸복합 풍성한 S호 (20)", quantity:20, phone:"", riskTag:"오르막등판", notes:"마당 쾌속 인계", lat:33.3005, lng:126.3355, customUnload:4, completed:false, completedAt:null },
+          { id:"21am_3", sectionTag:"오전", name:"대한실업", address:"서귀포시 산록남로 1241번길 145", floorInfo:"매립장내 사무실", goods:"새벽바다김세트2호 (40)", quantity:40, phone:"", riskTag:"산간서행", notes:"색달매립장 안길 하차", lat:33.3105, lng:126.4020, customUnload:13, completed:false, completedAt:null },
+          { id:"21am_4", sectionTag:"오전", name:"정길임", address:"서귀포시 신서로 38", floorInfo:"7통마을회관", goods:"사과 15, 배 1 (16)", quantity:16, phone:"", riskTag:"과일파손주의", notes:"대청공원 7통마을회관 하차", lat:33.2505, lng:126.5020, customUnload:7, completed:false, completedAt:null },
+          { id:"21am_5", sectionTag:"오전", name:"안서진", address:"서귀포시 서홍로 69번길 109", floorInfo:"평화에너지", goods:"엘지 K자개 올케어 세트 (100)", quantity:100, phone:"", riskTag:"대량100박스", notes:"오전 최대 대량처, 하차 후 이마트 복귀", lat:33.2605, lng:126.5461, customUnload:15, completed:false, completedAt:null }
         ]
       }
     };
@@ -1081,6 +1249,7 @@
     });
 
     function switchAppMode(newMode, isInit = false, skipLoad = false) {
+      if (typeof spotModeOn !== 'undefined' && spotModeOn) setSpotMode(false);
       appMode = newMode === 'textbook' ? 'textbook' : 'emart';
       localStorage.setItem('et_unified_mode', appMode);
       document.body.setAttribute('data-theme', appMode);
@@ -2494,7 +2663,7 @@
 
     function copyGeminiPromptTemplate() {
       const promptTxt = appMode === 'textbook'
-        ? `교과서 배차표 사진이나 문서를 아래 JSON 배열로만 추출해줘 (설명 없이 JSON만 출력):\n[{"sectionTag":"1호차","name":"중문초","address":"서귀포시 천제연로 231","floorInfo":"13시 이후 하차","goods":"교과서","quantity":1,"phone":"064-738-8025","adminPhone":"064-738-8024","managerPhone":"010-0000-0000","riskTag":"13시이후","notes":"특이사항"}]`
+        ? `교과서 배차표 사진이나 문서를 아래 JSON 배열로만 추출해줘 (설명 없이 JSON만 출력):\n[{"sectionTag":"1호차","name":"중문초","address":"서귀포시 천제연로 231","floorInfo":"13시 이후 하차","goods":"교과서","quantity":1,"phone":"010-0000-0000","adminPhone":"010-0000-0000","managerPhone":"010-0000-0000","riskTag":"13시이후","notes":"특이사항"}]`
         : `이마트 배송 전표 사진들을 아래 JSON 배열 규격으로만 정확히 추출해줘 (설명 없이 1줄 압축 JSON 코드만 출력):\n[{"sectionTag":"오전또는오후","name":"수령인또는상호","address":"서귀포시 도로명주소","floorInfo":"동호수또는층수","goods":"품목명","quantity":10,"phone":"010-0000-0000","riskTag":"특이태그","notes":"배송메모"}]`;
       copyToClipboard(promptTxt, "AI 추출용 프롬프트 복사 완료");
     }
@@ -2524,8 +2693,8 @@
       const rows = appMode === 'textbook'
         ? [
             ["호차", "학교명", "도로명주소", "수량", "대표전화", "행정실", "담당직통", "특이사항"],
-            ["1호차", "중문초", "서귀포시 천제연로 231", 1, "064-738-8025", "064-738-8024", "010-7388-8025", "오전 배송"],
-            ["4호차", "서호초", "서귀포시 호근남로 40", 1, "064-739-0744", "064-739-0746", "010-9838-7153", "13시 이후 하차"]
+            ["1호차", "중문초", "서귀포시 천제연로 231", 1, "010-0000-0000", "010-0000-0000", "010-0000-0000", "오전 배송"],
+            ["4호차", "서호초", "서귀포시 호근남로 40", 1, "010-0000-0000", "010-0000-0000", "010-0000-0000", "13시 이후 하차"]
           ]
         : [
             ["구분", "수령인", "도로명주소", "동호수", "품목", "수량", "전화번호", "메모"],
@@ -3337,6 +3506,236 @@
         }).join('');
       }
     }
-  </script>
+  
+    // ===== 스팟 배송 모드 =====
+    const SPOT_STORAGE_KEY = 'et_spot_v1';
+    let spotModeOn = false;
+    let spotStops = loadSpotStops();
+    let spotEditIdx = -1;
+
+    function loadSpotStops() {
+      try {
+        const raw = localStorage.getItem(SPOT_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(isValidSpotStop).map(normalizeSpotStop) : [];
+      } catch (e) { return []; }
+    }
+    function isValidSpotStop(s) {
+      return !!s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim() !== '';
+    }
+    function normalizeSpotStop(s) {
+      return {
+        name: String(s.name || '').trim(),
+        address: String(s.address || '').trim(),
+        phone: String(s.phone || '').trim(),
+        boxes: Math.max(0, Math.floor(Number(s.boxes) || 0)),
+        done: !!s.done
+      };
+    }
+    function saveSpotStops() {
+      try { localStorage.setItem(SPOT_STORAGE_KEY, JSON.stringify(spotStops)); } catch (e) {}
+    }
+    function spotRemain() {
+      const left = spotStops.filter(s => !s.done);
+      return { count: left.length, boxes: left.reduce((a, s) => a + s.boxes, 0) };
+    }
+    function spotNextIndex() { return spotStops.findIndex(s => !s.done); }
+
+    function setSpotMode(on) {
+      spotModeOn = !!on;
+      const hideIds = ['main-session-bar', 'main-stats-bar', 'main-toolbar', 'main-bottom-bar',
+        'view-control', 'view-summary', 'view-history', 'view-directory'];
+      hideIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (spotModeOn) el.classList.add('hidden');
+        else if (id.indexOf('view-') !== 0) el.classList.remove('hidden');
+      });
+      const spotView = document.getElementById('view-spot');
+      if (spotView) {
+        spotView.classList.toggle('hidden', !spotModeOn);
+        spotView.classList.toggle('flex', spotModeOn);
+      }
+      const btnS = document.getElementById('mode-btn-spot');
+      if (btnS) btnS.className = spotModeOn
+        ? "touch-pill h-8 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 t-primary shadow-xs"
+        : "touch-pill h-8 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 t-muted";
+      if (spotModeOn) {
+        document.getElementById('hdr-brand-title').innerText = '스팟';
+        renderSpotList();
+        showToast("스팟 배송 모드");
+      } else {
+        if (typeof switchMainTab === 'function') switchMainTab(activeMainTab || 'control');
+        document.getElementById('hdr-brand-title').innerText = appMode === 'textbook' ? '교과서' : '이마트';
+      }
+    }
+
+    function renderSpotList() {
+      const remain = spotRemain();
+      const rc = document.getElementById('spot-remain-count');
+      const rb = document.getElementById('spot-remain-boxes');
+      if (rc) rc.innerText = remain.count + '곳';
+      if (rb) rb.innerText = remain.boxes + '박스';
+      const list = document.getElementById('spot-list');
+      const empty = document.getElementById('spot-empty');
+      if (!list) return;
+      if (empty) empty.classList.toggle('hidden', spotStops.length > 0);
+      const nextIdx = spotNextIndex();
+      // 미완료 먼저(순서 유지), 완료는 접혀 아래로
+      const order = spotStops.map((s, i) => i).sort((a, b) =>
+        (spotStops[a].done === spotStops[b].done) ? a - b : (spotStops[a].done ? 1 : -1));
+      list.innerHTML = order.map(i => {
+        const s = spotStops[i];
+        if (s.done) {
+          return `<div class="t-soft border rounded-2xl px-3 py-2 flex items-center gap-2 opacity-70">
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md t-secondary flex-shrink-0">완료</span>
+            <span class="text-xs font-bold t-muted truncate flex-1 line-through">${esc(s.name)}</span>
+            <span class="text-[11px] t-muted flex-shrink-0">${s.boxes}박스</span>
+            <button onclick="toggleSpotDone(${i})" class="touch-pill h-9 px-2.5 rounded-lg t-surface border t-ink text-[11px] font-extrabold flex-shrink-0">되돌리기</button>
+          </div>`;
+        }
+        const isNext = i === nextIdx;
+        const phoneBtn = s.phone
+          ? `<a href="tel:${esc(s.phone)}" class="touch-pill h-11 px-3 rounded-xl t-surface border t-ink font-extrabold text-xs flex items-center gap-1"><i class="fa-solid fa-phone text-[10px]"></i>전화</a>`
+          : `<span class="touch-pill h-11 px-3 rounded-xl t-soft border t-muted font-bold text-xs flex items-center gap-1 opacity-50"><i class="fa-solid fa-phone text-[10px]"></i>번호없음</span>`;
+        return `<div class="t-surface border${isNext ? '-2' : ''} rounded-2xl p-3 shadow-xs" ${isNext ? 'style="border-color: var(--primary);"' : ''}>
+          <div class="flex items-start gap-2">
+            <div class="flex flex-col gap-1 flex-shrink-0">
+              <button onclick="moveSpot(${i},-1)" class="touch-pill w-11 h-11 rounded-xl t-soft border t-ink font-black text-sm" title="위로">▲</button>
+              <button onclick="moveSpot(${i},1)" class="touch-pill w-11 h-11 rounded-xl t-soft border t-ink font-black text-sm" title="아래로">▼</button>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${isNext ? '<span class="text-[10px] font-extrabold t-secondary px-1.5 py-0.5 rounded-md">다음</span>' : ''}
+                <span class="text-sm font-black t-ink truncate">${esc(s.name)}</span>
+                <span class="text-[11px] font-extrabold t-muted">${s.boxes}박스</span>
+              </div>
+              <button onclick="launchSpotNavi(${i})" class="text-left text-xs t-muted font-semibold mt-1 leading-snug" title="카카오내비 실행">${esc(s.address || '주소 없음')} <span class="font-extrabold" style="color: var(--primary);">내비 ›</span></button>
+              ${s.phone ? `<p class="text-[11px] t-muted mt-0.5">${esc(s.phone)}</p>` : ''}
+              <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                <button onclick="toggleSpotDone(${i})" class="touch-pill h-11 px-4 rounded-xl t-secondary font-extrabold text-xs flex items-center gap-1"><i class="fa-solid fa-check text-[10px]"></i>완료</button>
+                ${phoneBtn}
+                <button onclick="openSpotEdit(${i})" class="touch-pill h-11 px-3 rounded-xl t-soft border t-ink font-bold text-xs">수정</button>
+                <button onclick="deleteSpot(${i})" class="touch-pill h-11 px-3 rounded-xl t-surface border text-rose-600 font-bold text-xs">삭제</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleSpotDone(i) {
+      if (!spotStops[i]) return;
+      spotStops[i].done = !spotStops[i].done;
+      saveSpotStops();
+      renderSpotList();
+    }
+    function moveSpot(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= spotStops.length) return;
+      const tmp = spotStops[i]; spotStops[i] = spotStops[j]; spotStops[j] = tmp;
+      saveSpotStops();
+      renderSpotList();
+    }
+    function deleteSpot(i) {
+      if (!spotStops[i]) return;
+      if (!confirm(`'${spotStops[i].name}' 하차지를 삭제할까요?`)) return;
+      spotStops.splice(i, 1);
+      saveSpotStops();
+      renderSpotList();
+    }
+    function clearSpotDone() {
+      const n = spotStops.filter(s => s.done).length;
+      if (!n) { showToast("완료된 하차지가 없습니다."); return; }
+      if (!confirm(`완료된 하차지 ${n}곳을 삭제할까요?`)) return;
+      spotStops = spotStops.filter(s => !s.done);
+      saveSpotStops();
+      renderSpotList();
+    }
+
+    function openSpotEdit(i) {
+      spotEditIdx = i;
+      const s = i >= 0 ? spotStops[i] : { name: '', address: '', phone: '', boxes: 0 };
+      document.getElementById('spot-edit-title').innerText = i >= 0 ? '스팟 하차지 수정' : '스팟 하차지 추가';
+      document.getElementById('spot-f-name').value = s.name || '';
+      document.getElementById('spot-f-address').value = s.address || '';
+      document.getElementById('spot-f-phone').value = s.phone || '';
+      document.getElementById('spot-f-boxes').value = s.boxes || '';
+      document.getElementById('spot-edit-modal').classList.remove('hidden');
+    }
+    function closeSpotEdit() {
+      document.getElementById('spot-edit-modal').classList.add('hidden');
+    }
+    function saveSpotEdit() {
+      const name = document.getElementById('spot-f-name').value.trim();
+      if (!name) { showToast("하차지명을 입력해주세요."); return; }
+      const data = normalizeSpotStop({
+        name,
+        address: document.getElementById('spot-f-address').value,
+        phone: document.getElementById('spot-f-phone').value,
+        boxes: document.getElementById('spot-f-boxes').value,
+        done: spotEditIdx >= 0 ? spotStops[spotEditIdx].done : false
+      });
+      if (spotEditIdx >= 0) spotStops[spotEditIdx] = data;
+      else spotStops.push(data);
+      saveSpotStops();
+      closeSpotEdit();
+      renderSpotList();
+    }
+
+    async function launchSpotNavi(i) {
+      const s = spotStops[i];
+      if (!s) return;
+      const query = s.address || s.name;
+      initKakaoSdk();
+      let coords = null;
+      try { coords = await geocodeByKakao(query); } catch (e) {}
+      if (!coords) { try { coords = await geocodeByKakaoKeyword(query); } catch (e) {} }
+      if (coords && window.Kakao && window.Kakao.isInitialized() && window.Kakao.Navi) {
+        try {
+          window.Kakao.Navi.start({ name: s.name || query, x: Number(coords.lng), y: Number(coords.lat), coordType: 'wgs84' });
+          return;
+        } catch (e) {}
+      }
+      showToast("카카오내비 실행 불가: 카카오맵 검색으로 엽니다.");
+      window.open('https://map.kakao.com/link/search/' + encodeURIComponent('제주 ' + query), '_blank');
+    }
+
+    function exportSpotList() {
+      const blob = new Blob([JSON.stringify({ type: 'et_spot', version: 1, stops: spotStops }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'spot-stops.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function parseSpotImport(text) {
+      let data;
+      try { data = JSON.parse(text); } catch (e) { return null; }
+      const arr = Array.isArray(data) ? data : (data && Array.isArray(data.stops) ? data.stops : null);
+      if (!arr || !arr.every(isValidSpotStop)) return null;
+      return arr.map(normalizeSpotStop);
+    }
+    function importSpotList(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseSpotImport(String(reader.result || ''));
+        if (!parsed) { showToast("스팟 목록 파일 형식이 올바르지 않아 가져오지 않았습니다."); return; }
+        if (!confirm(`스팟 하차지 ${parsed.length}곳으로 교체할까요?`)) return;
+        spotStops = parsed;
+        saveSpotStops();
+        renderSpotList();
+        showToast(`스팟 하차지 ${parsed.length}곳을 가져왔습니다.`);
+      };
+      reader.readAsText(file);
+    }
+
+</script>
 </body>
 </html>
